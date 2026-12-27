@@ -1,0 +1,49 @@
+# GitHub build app: đẩy mã lên là có file cài ở tab Actions. Đẩy tag v<version> thì tự phát hành.
+name: Build
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test
+        run: cargo test
+      - name: Build
+        run: |
+          cargo build --release
+          if ($LASTEXITCODE) { exit 1 }
+          $p = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0]
+          Copy-Item "target/release/$($p.name).exe" "$($p.name)-Setup.exe"
+          "APP=$($p.name)" >> $env:GITHUB_ENV
+          "VERSION=$($p.version)" >> $env:GITHUB_ENV
+      # Máy này chưa từng có app nên là phép thử cài đặt thật.
+      - name: Cài thử, gỡ thử
+        run: |
+          $find = { Get-ChildItem "$env:LOCALAPPDATA\Programs\*\$env:APP.exe" -ErrorAction SilentlyContinue }
+          Start-Process "./$env:APP-Setup.exe"
+          for ($i = 0; $i -lt 60 -and -not ((& $find) -and (Get-Process $env:APP -ErrorAction SilentlyContinue)); $i++) { Start-Sleep -Milliseconds 500 }
+          Start-Sleep 3
+          $exe = & $find
+          $n = @(Get-Process $env:APP -ErrorAction SilentlyContinue).Count
+          if (-not $exe -or $n -ne 1) { throw "Cài không đạt: tệp '$exe', $n tiến trình" }
+          Start-Process $exe.FullName '--uninstall --yes'
+          for ($i = 0; $i -lt 60 -and (& $find); $i++) { Start-Sleep -Milliseconds 500 }
+          if (& $find) { throw 'Gỡ không sạch' }
+          "Cài, chạy và gỡ đều đạt"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.APP }}-Setup
+          path: ${{ env.APP }}-Setup.exe
+          if-no-files-found: error
+      - name: Phát hành
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ($env:GITHUB_REF_NAME -ne "v$env:VERSION") { throw "Tag phải là v$env:VERSION" }
+          gh release create $env:GITHUB_REF_NAME "$env:APP-Setup.exe" --title $env:GITHUB_REF_NAME --generate-notes

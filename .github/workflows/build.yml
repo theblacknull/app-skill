@@ -1,0 +1,59 @@
+# Kiểm khung mẫu trong skill: build, test, cài thử, gỡ thử; và cách build bằng Rust GNU.
+name: Build
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: rust-goc/manh
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test
+        run: cargo test
+      - name: Build
+        run: |
+          cargo build --release
+          if ($LASTEXITCODE) { exit 1 }
+          $p = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0]
+          Copy-Item "target/release/$($p.name).exe" "$($p.name)-Setup.exe"
+          "APP=$($p.name)" >> $env:GITHUB_ENV
+          "VERSION=$($p.version)" >> $env:GITHUB_ENV
+      # Máy này chưa từng có app nên là phép thử cài đặt thật.
+      - name: Cài thử, gỡ thử
+        run: |
+          $find = { Get-ChildItem "$env:LOCALAPPDATA\Programs\*\$env:APP.exe" -ErrorAction SilentlyContinue }
+          Start-Process "./$env:APP-Setup.exe"
+          for ($i = 0; $i -lt 60 -and -not ((& $find) -and (Get-Process $env:APP -ErrorAction SilentlyContinue)); $i++) { Start-Sleep -Milliseconds 500 }
+          Start-Sleep 3
+          $exe = & $find
+          $n = @(Get-Process $env:APP -ErrorAction SilentlyContinue).Count
+          if (-not $exe -or $n -ne 1) { throw "Cài không đạt: tệp '$exe', $n tiến trình" }
+          Start-Process $exe.FullName '--uninstall --yes'
+          for ($i = 0; $i -lt 60 -and (& $find); $i++) { Start-Sleep -Milliseconds 500 }
+          if (& $find) { throw 'Gỡ không sạch' }
+          "Cài, chạy và gỡ đều đạt"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.APP }}-Setup
+          path: rust-goc/manh/${{ env.APP }}-Setup.exe
+          if-no-files-found: error
+  gnu:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Rust GNU, giấu MinGW có sẵn để giống máy chưa cài gì
+        working-directory: rust-goc/manh
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
+          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -notmatch 'mingw|msys|strawberry|\\Git\\' }) -join ';'
+          if (Get-Command gcc -ErrorAction SilentlyContinue) { throw 'Vẫn còn gcc' }
+          cargo +stable-x86_64-pc-windows-gnu test
+          if ($LASTEXITCODE) { exit 1 }
+          cargo +stable-x86_64-pc-windows-gnu build --release

@@ -90,6 +90,11 @@ src/win.rs    khai báo Windows    src/install.rs   cài và gỡ
 - Tính nặng: chia theo nhân CPU, dùng AVX2 khi máy có, luôn có đường dự phòng.
 - Không mã thừa, không hàm trùng, không cảnh báo khi build.
 
+**Ba cách build**, chi tiết ở `tham-khao/build.md`:
+1. **GitHub tự build**: không cần cài gì, đẩy mã lên là có file cài. Mặc định khi máy chưa có công cụ.
+2. **Microsoft (MSVC)**: nhanh nhất trên máy đã có Rust và Visual Studio Build Tools.
+3. **Rust GNU**: nhẹ, không cần Visual Studio, chỉ để viết và thử.
+
 **Dọn sau mỗi lần build**, không để dồn tới cuối:
 1. Xem xong ảnh test, chép exe ra ngoài `target/`: `<Tên>-Setup.exe`, đè lên file cũ.
 2. Xoá `target/`, ảnh chụp, bản thử, tệp tạm, mã tải về để tham khảo.
@@ -144,6 +149,7 @@ Dưới 40 dòng, đủ năm phần: app làm gì (một câu, một ảnh), cá
 | `manh/` | Việc |
 |---|---|
 | `Cargo.toml`, `.cargo/`, `build.rs`, `assets/` | Cấu hình build, biểu tượng và phiên bản. Tên app chỉ sửa ở `Cargo.toml` |
+| `.github/workflows/build.yml` | GitHub tự build, test, cài thử, phát hành |
 | `src/win.rs` | Khai báo hàm Windows |
 | `src/main.rs` | Ghép giao diện với phần xử lý |
 | `src/ui/` | Toàn bộ giao diện, từng tệp giải thích trong `ve.md` |

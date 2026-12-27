@@ -6,6 +6,8 @@ fn main() {
     println!("cargo:rerun-if-changed=src");
     no_keys("src".as_ref());
     no_keys("assets".as_ref());
+    // Rust GNU: bản để thử, không có rc.exe nên bỏ biểu tượng và phiên bản.
+    if env::var("CARGO_CFG_TARGET_ENV").is_ok_and(|e| e == "gnu") { return println!("cargo:warning=Ban GNU chi de thu, khong gui cho nguoi khac") }
     // Thiếu crt-static thì máy khác có thể báo thiếu vcruntime140.dll.
     assert!(env::var("CARGO_CFG_TARGET_FEATURE").is_ok_and(|f| f.contains("crt-static")), "Hãy chạy cargo trong thư mục của app");
     let (out, v) = (PathBuf::from(env::var("OUT_DIR").unwrap()), env::var("CARGO_PKG_VERSION").unwrap());

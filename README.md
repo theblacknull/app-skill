@@ -58,7 +58,17 @@ Copy-Item -Recurse -Force app-skill\rust-goc "$HOME\.claude\skills\"
 
 Trong Claude Code gõ `/rust-goc` rồi nói app cần làm gì.
 
-Cần Windows, Rust (MSVC) và Windows SDK.
+Người dùng app chỉ cần mở file exe (Windows 10 trở lên, 64-bit), không phải cài gì thêm.
+
+## Build app
+
+| Cách | Phải tải về máy | Dùng khi |
+|---|---|---|
+| **1. GitHub tự build** | không gì cả | Mặc định: đẩy mã lên, tải file exe về |
+| **2. Microsoft (MSVC)** | vài GB | Máy đã có Visual Studio Build Tools, build trong vài giây |
+| **3. Rust GNU** | khoảng 150 MB | Viết và thử trên máy, không cần Visual Studio |
+
+Lệnh từng cách: [rust-goc/tham-khao/build.md](rust-goc/tham-khao/build.md).
 
 ## Cấu trúc
 
