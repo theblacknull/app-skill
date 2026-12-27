@@ -1,0 +1,19 @@
+[package]
+# Tên và mô tả ở đây là nguồn duy nhất: tên exe, tên cửa sổ, chỗ cài, chỗ lưu đều lấy từ hai dòng này.
+name = "ten-app"
+description = "Tên app"
+version = "0.1.0"
+# Kho GitHub công khai để tự cập nhật; để trống thì không cập nhật.
+repository = ""
+edition = "2021"
+
+[dependencies]
+
+[profile.release]
+# Có phần tính nặng (âm thanh, ảnh, mô hình) thì đổi thành 3.
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+[workspace]
