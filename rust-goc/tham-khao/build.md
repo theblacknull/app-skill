@@ -40,4 +40,4 @@ Cách 2 và 3: mở lại cửa sổ lệnh sau khi cài Rust. File ra ở `targ
 
 ## Hệ điều hành khác
 
-`win.rs`, `install.rs`, `ui/os.rs` và phần mạng, lưu khoá viết riêng cho Windows. Muốn có bản macOS hay Linux thì viết phần tương ứng cho hệ đó trước, rồi thêm máy `macos-latest`, `ubuntu-latest` vào workflow.
+`win.rs`, `install.rs`, `ui/os.rs` và phần mạng, lưu khoá viết riêng cho Windows. Muốn có bản macOS hay Linux thì tách lớp hệ điều hành như mục 5 của `SKILL.md`, viết phần tương ứng cho hệ đó, rồi thêm máy `macos-latest`, `ubuntu-latest` vào workflow.

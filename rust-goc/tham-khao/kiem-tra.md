@@ -39,6 +39,7 @@ Mỗi tính năng cần ít nhất: một ca đúng, một ca biên (rỗng, m�
 
 | App có | Kiểm thêm |
 |---|---|
+| Giao diện đã chốt | So với ảnh chuẩn, xem dưới |
 | Danh sách, dữ liệu lớn | 100.000 mục: tốc độ mở, cuộn, tìm và RAM |
 | Đọc, ghi tệp | Tệp rỗng, rất lớn, bị khoá, tên có dấu; tắt giữa chừng không mất bản cũ |
 | Mạng | Mất mạng, chậm, đứt giữa chừng, trả về sai; huỷ được |
@@ -48,6 +49,13 @@ Mỗi tính năng cần ít nhất: một ca đúng, một ca biên (rỗng, m�
 | Chạy lâu, chạy nền | Để chạy vài giờ, RAM và handle không tăng dần |
 | Nhiều luồng | Lặp lại nhiều lần, đóng app khi đang xử lý dở |
 | Máy chủ | Nhiều kết nối cùng lúc, yêu cầu quá lớn, kết nối bỏ dở |
+
+## So với ảnh chuẩn
+
+Khi giao diện đã chốt, lưu mỗi màn hình một ảnh vào `tests/anh/`. Bài test vẽ lại đúng trạng thái đó rồi so từng điểm ảnh.
+- Cố định mọi thứ có thể đổi: cỡ, tỉ lệ, ngôn ngữ, giờ, chuyển động đã dừng, một phông đi kèm app. Phông của máy khác nhau thì ảnh khác nhau.
+- Lệch thì báo hỏng và ghi ảnh mới cùng ảnh chỉ chỗ lệch vào `target/`.
+- Chỉ thay ảnh chuẩn sau khi đã xem ảnh mới và thấy đúng ý. Không tự ghi đè để bài đạt.
 
 ## Viết bài test tốt
 

@@ -53,6 +53,8 @@ Bóng, nhoè, chuyển màu là công cụ, không phải thứ phải có. Thi�
 
 Hình chữ nhật thì so khung. Hình bất kỳ thì dùng chính công thức khoảng cách, hoặc đếm số lần tia ngang cắt đường viền. Xét từ lớp trên xuống. Hình đang xoay thì đổi điểm chuột về hệ toạ độ của nó.
 
+**Giữ chuột khi kéo.** Nhấn vào đâu thì phần đó nhận mọi thao tác tới khi nhả, dù chuột ra ngoài khung hay ngoài cửa sổ (`SetCapture`). Lúc đó phần khác không sáng lên. Mất giữa chừng (`WM_CAPTURECHANGED`, chuyển sang app khác, phần đó bị tắt) thì huỷ thao tác, không tính là đã bấm.
+
 ## Mịn và đúng màu
 
 - Màu nhân sẵn độ trong trước khi trộn và trước khi đưa lên cửa sổ trong suốt.
@@ -60,6 +62,14 @@ Hình chữ nhật thì so khung. Hình bất kỳ thì dùng chính công thứ
 - Đường mảnh thẳng thì đặt khớp vào ô điểm ảnh cho sắc. Thứ đang chuyển động thì để vị trí lẻ cho mượt.
 - Hai hình chung một mép thì vẽ chồng nhẹ lên nhau, tránh hở viền sáng.
 - Chuyển màu rộng bị sọc thì cộng thêm nhiễu rất nhỏ.
+
+## Thứ tự mỗi khung
+
+**Thao tác → đổi dữ liệu → xếp chỗ → vẽ**, luôn đúng thứ tự đó.
+- Vẽ chỉ đọc dữ liệu. Vẽ hai lần hay bỏ một lần thì kết quả vẫn như cũ.
+- Xếp chỗ xong thì xét lại chuột đang nằm trên phần nào, vì các phần có thể vừa dời.
+- Bước sau làm bước trước phải chạy lại thì giới hạn số lần, còn thừa để khung sau.
+- Con trỏ nhấp nháy, chú thích hiện chậm: hẹn giờ rồi vẽ một lần, không vẽ liên tục để chờ.
 
 ## Nhanh
 
@@ -71,6 +81,25 @@ Theo thứ tự, dừng khi đã đủ nhanh:
 5. Số nguyên thay số thực, dùng lại bộ nhớ, không cấp phát trong lúc vẽ.
 6. Chia hàng ngang cho nhiều nhân, rồi AVX2.
 7. Đo rồi vẫn không đủ mới nghĩ tới card đồ họa.
+
+### Danh sách dài và cuộn
+
+- Chỉ xếp chỗ và vẽ các dòng đang nhìn thấy, thêm vài dòng trên dưới. Dòng ra khỏi màn hình thì nhả chữ và ảnh đã dựng.
+- Dòng cao bằng nhau thì tính thẳng ra dòng đầu tiên. Cao khác nhau thì ước lượng trước, đo khi hiện ra, và giữ yên dòng đang xem khi chiều cao phía trên thay đổi.
+- Cuộn chỉ đổi độ dời, không ngắt dòng hay tính lại bố cục. Vẽ bằng khung cắt cộng độ dời. Điểm ảnh còn dùng được thì dời đi, chỉ vẽ dải mới lộ ra.
+
+### Chỉ vẽ lại phần thay đổi
+
+App nhỏ vẽ lại cả cửa sổ vẫn đủ nhanh. Khi một lần vẽ vượt 8 ms, hoặc màn hình có nhiều phần, thì làm thế này:
+1. Mỗi phần giữ khung của nó và hai cờ: **cần vẽ** (đổi màu, chữ) và **cần xếp lại** (đổi kích thước). Đổi màu thì không xếp lại.
+2. Phần nào đổi thì ghi lại khung cũ và khung mới, tính cả bóng và viền tràn ra ngoài.
+3. Gộp các khung đó thành một hoặc vài vùng. Vùng gộp quá nửa cửa sổ thì vẽ lại hết cho đơn giản.
+4. Đặt khung cắt bằng vùng đó, xoá nền trong vùng, rồi vẽ mọi phần chạm vào nó theo đúng thứ tự từ dưới lên. Phần không chạm thì bỏ qua.
+5. Chỉ đưa vùng đó lên màn hình. Không có gì đổi thì không vẽ, CPU về gần 0.
+
+Đổi cỡ cửa sổ, tỉ lệ màn hình, sáng tối hay ngôn ngữ thì vẽ lại tất cả.
+
+Kiểm: cùng một trạng thái, ảnh vẽ từng phần phải giống từng điểm ảnh với ảnh vẽ lại từ đầu. Thử với chuỗi thao tác ngẫu nhiên. Lệch là quên ghi một khung.
 
 Mốc: chuyển động mượt cần dưới 16 ms mỗi khung ở 60 Hz, nên giữ phần vẽ dưới 8 ms.
 

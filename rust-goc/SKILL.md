@@ -81,8 +81,21 @@ src/win.rs    khai báo Windows    src/install.rs   cài và gỡ
 - Mặc định cả hai nằm trong một exe, nói chuyện qua kênh trong bộ nhớ, không mở cổng mạng.
 - Chỉ làm máy chủ riêng khi cần thật: nhiều máy dùng chung dữ liệu, hoặc phải giữ khoá bí mật của chủ app. Khi đó tách ba phần `app/`, `server/`, `shared/` (kiểu dữ liệu chung).
 
+**Lớp hệ điều hành.** Mọi thứ riêng của từng hệ nằm sau một lớp mỏng, phần còn lại của app không biết mình chạy trên hệ nào:
+
+```
+src/os/mod.rs       chọn hệ lúc build bằng #[cfg(target_os = "...")]
+src/os/windows/     macos/     linux/       mỗi hệ một thư mục, cùng tên hàm
+```
+
+- Lớp này chỉ gồm: cửa sổ và đưa điểm ảnh lên màn hình, chuột phím và bộ gõ, khay nhớ tạm, phông của máy, thư mục dữ liệu, cất khoá bí mật, mạng TLS, chạy chương trình khác, cài và gỡ.
+- Nhận và trả kiểu của app (`Event`, `&[u32]`, `PathBuf`), không để `HWND`, `NSWindow` lọt ra ngoài.
+- Vẽ, chữ, bố cục, ngôn ngữ, `engine` không được có `#[cfg(target_os)]` hay lời gọi hệ điều hành.
+- Khung mẫu mới có Windows, đang nằm ở `win.rs`, `install.rs`, `ui/os.rs` và vài tệp trong `engine/`. App chỉ chạy Windows thì để nguyên. Cần thêm hệ thứ hai thì gom chúng vào `src/os/windows/` trước, chạy lại hết test, rồi mới viết hệ mới. Không viết sẵn thư mục rỗng.
+
 ## 6. Nhanh, nhẹ, gọn
 
+- Chỉ vẽ lại phần thay đổi khi app lớn, cách làm ở `tham-khao/ve.md`.
 - Luồng giao diện không bao giờ chờ. Mạng, tệp lớn, tính nặng chạy ở luồng khác rồi báo về.
 - Đo trước khi tối ưu: thời gian mở, một lần vẽ, RAM, cỡ exe. Ghi số trước và sau.
 - Tải lười: phông phụ, mô hình, ảnh chỉ nạp khi cần, dùng xong thì nhả. Tệp lớn thì ánh xạ vào bộ nhớ, không đọc hết.
