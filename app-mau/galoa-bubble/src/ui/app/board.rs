@@ -2,7 +2,7 @@
 //! Cột trái là các việc dùng nhanh; chuột phải vào ảnh để lưu về máy.
 //! Mỗi thay đổi ghi thẳng vào tệp ảnh, nên lần sau Claude sửa tiếp trên bản mới nhất.
 use super::*;
-use crate::{json::V, obj, photo::{home, tidy, Craft, Pic}};
+use crate::{engine::photo::{home, tidy, Craft, Pic}, json::V, obj};
 use std::sync::mpsc::Sender;
 
 pub const WIDE: f32 = 528.0;
@@ -362,7 +362,7 @@ mod tests { use super::*;
         assert_eq!((g, dx), (0.5, -520.0));
     }
     #[test] fn picks_and_pulls() {
-        let doc = json::parse(r#"{"width":100,"height":100,"layers":[{"id":3,"visible":true,"kind":"Type","bounds":[10,10,40,20],"text":{"font":"Arial","text":"A\rB"}},{"id":2,"visible":true,"kind":"Shape","bounds":[0,0,60,60]},{"id":1,"visible":true,"kind":"Pixel","bounds":[0,0,100,100]},{"id":4,"visible":true,"kind":"Fill","bounds":null}]}"#).unwrap();
+        let doc = crate::json::parse(r#"{"width":100,"height":100,"layers":[{"id":3,"visible":true,"kind":"Type","bounds":[10,10,40,20],"text":{"font":"Arial","text":"A\rB"}},{"id":2,"visible":true,"kind":"Shape","bounds":[0,0,60,60]},{"id":1,"visible":true,"kind":"Pixel","bounds":[0,0,100,100]},{"id":4,"visible":true,"kind":"Fill","bounds":null}]}"#).unwrap();
         let l = layers(&doc);
         assert_eq!((l.len(), l[0].text.as_deref(), l[1].shape), (2, Some("A\nB"), true));
         let (tx, jobs) = channel();

@@ -25,11 +25,12 @@ Dấu cộng, kéo thả hoặc Ctrl+V: gửi kèm tệp, ảnh. Nút góc trái
 Build: `cargo build --release` rồi đổi tên exe thành `GaloaBubble-Setup.exe`. Không dùng thư viện ngoài.
 
 - `hermes/`: lõi Hermes, vừa là thư viện của bong bóng vừa là chương trình lệnh (`cargo build --release` trong đó để có riêng `hermes.exe`). Dữ liệu ở `%APPDATA%\galoa-bubble\hermes`. Viết lại từ đầu, theo thiết kế của Hermes Agent (MIT, © 2025 Nous Research).
-- `src/main.rs`: khung chat. `src/settings.rs`: cài đặt. `src/orb.rs`: quả cầu.
-- `src/api.rs`: gọi CLI. `src/config.rs`: lưu cài đặt. `src/install.rs`: cài và gỡ.
-- `src/photo.rs`: plugin làm ảnh [theblacknull/poster](https://github.com/theblacknull/poster), tải về khi bật "Poster" trong cài đặt, nằm ở `%APPDATA%\galoa-bubble\plugin\poster` (sửa skill ở `skills\poster\SKILL.md` trong đó).  `library` tìm mẫu theo nhãn trong kho tư liệu của plugin; hỏi "có mẫu nào về…" thì bày tối đa 6 mẫu ở bảng ảnh. Ảnh lưu ở `Pictures\Galoa`.
-- `src/board.rs`: bảng ảnh cạnh khung chat, kéo đi riêng được; bấm và kéo để sửa; cột trái là công cụ nhanh, chuột phải để lưu về máy.
-- `src/fix.rs`: soát chữ sau khi nhận giọng (từ hay nhầm, số, dấu hỏi). Bảng từ: `assets/sua-tu.txt`; từ riêng của mỗi máy: `%APPDATA%\galoa-bubble\sua-tu.txt`.
-- `src/ear.rs`: micro, lượt nói và ngắt lời của live. `src/echo.rs`: micro khử tiếng loa có sẵn của Windows. `src/voice.rs`: nhận giọng tiếng Việt, tự viết. Mô hình: TinyASR của Telegram (GPL-3.0), tải ở lần đầu.
-- `src/say.rs`: đọc thành tiếng và phát ra loa. `src/phone.rs`: đổi chữ ra phiên âm. `src/tts.rs`: chạy mô hình, tự viết. Mô hình và giọng mẫu: VieNeu-TTS v3 Turbo của Phạm Nguyễn Ngọc Bảo (Apache-2.0), tải ở lần đầu.
-- `src/os.rs`, `src/paint.rs`, `src/win.rs`: cửa sổ và lớp vẽ của Windows.
+- `src/ui/`: giao diện. `app.rs` khung chat, `app/settings.rs` cài đặt, `app/board.rs` bảng ảnh cạnh khung chat (kéo đi riêng được; bấm và kéo để sửa; chuột phải để lưu về máy), `orb.rs` quả cầu, `geom.rs` màu và biểu tượng, `thumb.rs` ảnh nhỏ.
+- `src/engine/`: xử lý, không dính tới hệ điều hành.
+  - `api.rs` gọi CLI. `config.rs` cài đặt. `chats.rs` lịch sử chat.
+  - `photo.rs` plugin làm ảnh [theblacknull/poster](https://github.com/theblacknull/poster), tải về khi bật "Poster", nằm ở `%APPDATA%\galoa-bubble\plugin\poster` (sửa skill ở `skills\poster\SKILL.md` trong đó). `library` tìm mẫu theo nhãn trong kho tư liệu của plugin; hỏi "có mẫu nào về…" thì bày tối đa 6 mẫu. Ảnh lưu ở `Pictures\Galoa`.
+  - `ear.rs` lượt nói và ngắt lời của live. `voice.rs` nhận giọng tiếng Việt, tự viết. Mô hình: TinyASR của Telegram (GPL-3.0), tải ở lần đầu.
+  - `fix.rs` soát chữ sau khi nhận giọng. Bảng từ: `assets/sua-tu.txt`; từ riêng của mỗi máy: `%APPDATA%\galoa-bubble\sua-tu.txt`.
+  - `say.rs` cắt câu và đọc. `phone.rs` đổi chữ ra phiên âm. `tts.rs` chạy mô hình, tự viết. Mô hình và giọng mẫu: VieNeu-TTS v3 Turbo của Phạm Nguyễn Ngọc Bảo (Apache-2.0), tải ở lần đầu.
+- `src/os/`: phần riêng của hệ điều hành, danh sách ở `mod.rs`. Mới có `windows/`: cửa sổ, lớp vẽ, micro và loa, cài và gỡ. `hermes/src/os/` cũng vậy cho lõi Hermes.
+- `build.rs` không cho build nếu mã riêng của Windows lọt ra ngoài `os/`.

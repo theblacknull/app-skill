@@ -69,30 +69,35 @@ Theo thứ tự:
 
 Mọi chữ trong app, kể cả báo lỗi và bộ cài, nằm trong một bảng `[&str; 4]` nên thiếu bản dịch là không build được. Kiểm chữ Nga (thường dài nhất) không tràn, chữ Trung không ra ô vuông.
 
-## 5. Tách giao diện và xử lý
+## 5. Cấu trúc chuẩn
+
+App nào cũng đúng một khung này, để ai mở ra cũng biết tìm ở đâu:
 
 ```
-src/ui/       giao diện: vẽ, chuột, phím, bảng màu, ngôn ngữ
-src/engine/   xử lý: dữ liệu, mạng, tính toán, luật của app
-src/os/       phần riêng của từng hệ điều hành: cửa sổ, cài và gỡ, mạng, cất khoá
+src/main.rs      chỉ ghép ba lớp rồi gọi chạy
+src/ui/          giao diện
+src/engine/      xử lý
+src/os/mod.rs    danh sách những gì mỗi hệ phải có
+src/os/windows/  macos/  linux/  unix/
 ```
 
-- `ui` gửi `Cmd`, `engine` trả `Event`. `ui` không đọc tệp, không gọi mạng. `engine` không nhắc tới `ui`, nên test được mà không mở cửa sổ và dùng lại được cho bản dòng lệnh hay máy chủ.
-- Mặc định cả hai nằm trong một exe, nói chuyện qua kênh trong bộ nhớ, không mở cổng mạng.
-- Chỉ làm máy chủ riêng khi cần thật: nhiều máy dùng chung dữ liệu, hoặc phải giữ khoá bí mật của chủ app. Khi đó tách ba phần `app/`, `server/`, `shared/` (kiểu dữ liệu chung).
+| Mã làm gì | Đặt ở |
+|---|---|
+| Vẽ, bố cục, màu, ngôn ngữ, chuột, phím, chuyển động | `ui` |
+| Dữ liệu, luật của app, mô hình, giao thức mạng, cấu hình, lịch sử | `engine` |
+| Cửa sổ, micro, loa, bộ nhớ tạm, cài và gỡ, cất khoá, HTTPS, chạy lệnh, nơi cất tệp | `os` |
+| Một việc vừa có luật vừa gọi hệ điều hành | tách đôi: luật ở `engine`, lời gọi ở `os` |
 
-**Viết một lần, chạy ba hệ.** Viết và thử app trên Windows; macOS và Linux dùng lại nguyên mã đó, chỉ `src/os/` là khác:
+- `ui` gọi `engine`, cả hai gọi `os`. `engine` không nhắc tới `ui`, nên test được mà không mở cửa sổ. `ui` không đọc tệp, không gọi mạng.
+- Việc lâu chạy ở luồng của `engine`: `ui` gửi `Cmd`, `engine` trả `Event`.
+- `os` nhận và trả kiểu của app, không để `HWND`, `NSWindow` hay chuỗi như `powershell` lọt ra ngoài. Mỗi hàm một việc, cùng tên ở cả ba hệ.
+- Chữ đã dàn dòng, ảnh đã nạp để vẽ là của `ui`; `engine` chỉ giữ dữ liệu gốc.
+- Tệp nào làm hai việc thì tách đôi.
+- Phần dùng lại được thành thư mục con có `Cargo.toml` riêng, bên trong vẫn theo khung này.
+- `build.rs` tự kiểm: mã riêng của một hệ nằm ngoài `os/` thì không build được. Không tắt phần kiểm này; thư mục con nào có mã thì thêm vào danh sách của nó.
+- Chỉ làm máy chủ riêng khi nhiều máy dùng chung dữ liệu hoặc phải giữ khoá bí mật của chủ app. Khi đó tách `app/`, `server/`, `shared/`.
 
-```
-src/os/mod.rs     danh sách những gì mỗi hệ phải có
-src/os/windows/   macos/   linux/      phần riêng
-src/os/unix/      phần chung của macOS và Linux: ô nhập, mạng, cài đặt
-```
-
-- `ui` và `engine` không được viết riêng cho hệ nào. `build.rs` tự kiểm: lỡ viết thì không build được.
-- Tính năng mới cần tới hệ điều hành (micro, thông báo, khay hệ thống): thêm một hàm cùng tên vào cả ba thư mục. Hệ nào chưa làm thì trả về lỗi rõ ràng, không giả vờ chạy.
-- Lớp này nhận và trả kiểu của app, không để `HWND` hay `NSWindow` lọt ra ngoài.
-- Trước khi giao: cả ba hệ build và qua bài cài thử trên GitHub. Build được chưa phải là chạy đúng, nên mỗi hệ vẫn phải mở lên xem một lần trên máy thật.
+**Viết một lần, chạy ba hệ.** Viết và thử trên Windows; macOS và Linux dùng lại nguyên `ui` và `engine`. Cần thêm gì ở hệ điều hành thì thêm một hàm cùng tên vào cả ba thư mục; hệ nào chưa làm thì trả lỗi rõ ràng, không giả vờ chạy. Build được chưa phải là chạy đúng: mỗi hệ vẫn phải mở lên xem một lần trên máy thật.
 
 ## 6. Nhanh, nhẹ, gọn
 
@@ -161,17 +166,20 @@ Dưới 40 dòng, đủ năm phần: app làm gì (một câu, một ảnh), cá
 
 ## Các bước làm
 
+**App mới**
 1. Viết việc cốt lõi trong một câu. Hỏi tối đa vài câu thật cần, rồi liệt kê tính năng ít nhất và phần nào phải viết lại từ thư viện.
 2. Chép `manh/` sang thư mục dự án, đổi `name`, `description` trong `Cargo.toml` và `assets/icon.ico`. Đã có sẵn cửa sổ, Dark/Light, 4 ngôn ngữ, cài đặt, gỡ, cập nhật.
 3. Thiết kế màn hình theo việc của app rồi thay màn hình ví dụ `home`, viết phần xử lý trong `engine`. Xong tính năng nào thử tính năng đó.
 4. Đóng gói, kiểm tra, giao file cài.
+
+**Viết lại app đã có**: đọc `tham-khao/viet-lai.md` trước, làm đúng thứ tự trong đó. Tóm tắt: ghi lại bản gốc → dựng khung → chuyển `os` → `engine` → `ui` → so với bản gốc → mới thay bản cũ.
 
 | `manh/` | Việc |
 |---|---|
 | `Cargo.toml`, `.cargo/`, `build.rs`, `assets/` | Cấu hình build, biểu tượng và phiên bản. Tên app chỉ sửa ở `Cargo.toml` |
 | `.github/workflows/build.yml` | GitHub tự build, test, cài thử, phát hành |
 | `src/os/` | Cửa sổ, chuột phím, ô nhập, mạng, cài và gỡ của Windows, macOS, Linux |
-| `src/main.rs` | Ghép giao diện với phần xử lý |
+| `src/main.rs` | Ghép ba lớp rồi gọi chạy |
 | `src/ui/` | Toàn bộ giao diện, từng tệp giải thích trong `ve.md` |
 | `tests/app.rs` | Bộ test chung chạy trên file exe thật (Windows) |
 | `src/engine/mod.rs` | Kênh `Cmd` và `Event` giữa giao diện và xử lý |
@@ -182,23 +190,26 @@ Tính năng nào app không cần thì xoá cả mã của nó. Gần xong thì 
 
 ## App mẫu: Galoa Bubble
 
-App thật làm theo cách này: quả cầu nổi, chat với AI, nói chuyện bằng giọng, không thư viện ngoài. Mã ở https://github.com/theblacknull/app-skill/tree/main/app-mau/galoa-bubble. Cần làm việc tương tự thì đọc đúng tệp đó trên GitHub, không tải cả kho:
+App thật theo đúng cấu trúc ở mục 5: quả cầu nổi, chat với AI, nói chuyện bằng giọng, không thư viện ngoài. Mã ở https://github.com/theblacknull/app-skill/tree/main/app-mau/galoa-bubble. Cần làm việc tương tự thì đọc đúng tệp đó trên GitHub, không tải cả kho:
 
 | Muốn làm | Xem trong `src/` |
 |---|---|
-| Nhân vật nổi trên màn hình | `orb.rs` |
-| Khung chat, cài đặt | `main.rs`, `settings.rs` |
-| Gọi AI qua CLI có sẵn trên máy | `api.rs` |
-| Nhận giọng, đọc thành tiếng, chạy mô hình | `ear.rs`, `voice.rs`, `say.rs`, `tts.rs` |
-| AI dùng công cụ | `../hermes/src/` |
+| Nhân vật nổi trên màn hình | `ui/orb.rs` |
+| Khung chat, cài đặt, bảng ảnh | `ui/app.rs`, `ui/app/` |
+| Gọi AI qua CLI có sẵn trên máy | `engine/api.rs` |
+| Nhận giọng, đọc thành tiếng, chạy mô hình | `engine/ear.rs`, `voice.rs`, `say.rs`, `tts.rs` |
+| Micro, loa, khử tiếng vọng | `os/windows/audio.rs`, `echo.rs` |
+| AI dùng công cụ, tách thành thư mục con | `../hermes/src/` |
 
-Bắt đầu app mới từ `manh/`, không chép từ app mẫu: nó làm trước nên còn vẽ bằng Direct2D, chỉ có tiếng Việt, chỉ chạy Windows và chưa tự cập nhật. Khác nhau ở đâu thì theo skill.
+App mới vẫn bắt đầu từ `manh/`. App mẫu được viết lại từ bản cũ và phải giữ y nguyên giao diện, nên còn khác skill: vẽ bằng Direct2D (nằm gọn trong `os/windows/paint.rs`), chỉ có tiếng Việt, mới có phần Windows, chưa tự cập nhật. Khác nhau ở đâu thì theo skill.
 
 ## Kiểm tra trước khi giao
 
 App nào cũng chạy đủ bộ test chung: tốc độ mở, tốc độ vẽ, RAM, rò bộ nhớ, CPU, không đơ, một bản, bấm loạn, dữ liệu hỏng, mất mạng, chữ lạ, màu, cỡ exe. Mã có sẵn trong `manh/`; mức tối đa, bài riêng theo loại app và lệnh chạy ở `tham-khao/kiem-tra.md`.
 
 - [ ] `[dependencies]` không có gì ngoài dự án, mã thư viện tham khảo đã xoá
+- [ ] Mã đúng chỗ theo bảng ở mục 5, phần kiểm trong `build.rs` còn bật
+- [ ] Viết lại app cũ: danh sách tính năng đã đủ, ảnh khớp bản gốc, dữ liệu cũ mở được
 - [ ] Phần an toàn trong `manh/` còn nguyên; app đọc tệp lạ, chạy lệnh, mở cổng hay cho AI dùng công cụ thì xem `tham-khao/an-toan.md`
 - [ ] Đã thử bỏ từng nút, chữ, tệp thừa; README đúng với app
 - [ ] Cả ba lệnh trong `kiem-tra.md` đạt, tính năng riêng có test, build release không cảnh báo

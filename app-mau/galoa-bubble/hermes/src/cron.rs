@@ -44,7 +44,7 @@ fn iso_local(s: &str) -> Option<i64> {
     let (d, t) = s.trim_end_matches('Z').split_once(['T', ' '])?;
     let n: Vec<u16> = d.split('-').chain(t.split(':')).map(|x| x.split('.').next()?.parse().ok()).collect::<Option<_>>()?;
     if n.len() < 5 || n[0] < 2000 || !(1..=12).contains(&n[1]) || !(1..=31).contains(&n[2]) || n[3] > 23 || n[4] > 59 { return None }
-    let l = crate::win::SYSTEMTIME { y: n[0], mo: n[1], d: n[2], h: n[3], mi: n[4], s: *n.get(5).unwrap_or(&0), ..Default::default() };
+    let l = Time { y: n[0], mo: n[1], d: n[2], h: n[3], mi: n[4], s: *n.get(5).unwrap_or(&0), ..Default::default() };
     Some(if s.ends_with('Z') { from_utc(&l) } else { from_local(&l) })
 }
 pub fn next(w: &V, t: i64) -> Option<i64> {

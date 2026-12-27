@@ -6,9 +6,9 @@ use std::{collections::HashMap, fs};
 pub struct Fix { map: HashMap<String, String>, most: usize }
 impl Fix {
     pub fn load() -> Fix {
-        let own = crate::config::dir().join("sua-tu.txt");
+        let own = super::config::dir().join("sua-tu.txt");
         if !own.exists() { let _ = fs::write(&own, "\u{feff}# Từ micro hay nghe nhầm. Mỗi dòng một cặp, lưu lại rồi bấm micro là có tác dụng. Ví dụ:\r\n# mọi sở cách => mãi xa cách\r\n"); }
-        Fix::new(&[include_str!("../assets/sua-tu.txt"), &fs::read_to_string(own).unwrap_or_default()])
+        Fix::new(&[include_str!("../../assets/sua-tu.txt"), &fs::read_to_string(own).unwrap_or_default()])
     }
     fn new(files: &[&str]) -> Fix {
         let map: HashMap<String, String> = files.iter().flat_map(|f| f.trim_start_matches('\u{feff}').lines()).filter(|l| !l.trim_start().starts_with('#')).filter_map(|l| l.split_once("=>"))

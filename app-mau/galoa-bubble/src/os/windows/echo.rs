@@ -1,5 +1,5 @@
 //! Micro đã khử tiếng loa, dùng bộ lọc có sẵn của Windows (Voice Capture DSP): nghe được người nói cả khi Galoa đang đọc.
-use crate::{paint::{f as vt, free}, win::*};
+use super::{api::*, paint::{f as vt, free}};
 use std::{ptr::null_mut, sync::mpsc::{channel, Receiver}, thread, time::Duration};
 
 #[repr(C)] struct Media { major: GUID, sub: GUID, fixed: i32, temporal: i32, size: u32, format: GUID, unk: H, n: u32, p: *const WAVEFORMAT }
@@ -75,10 +75,10 @@ impl Drop for Echo { fn drop(&mut self) { unsafe { vt::<unsafe extern "system" f
 mod tests { use super::*;
     /// Mở micro thường và micro khử tiếng loa cùng lúc, in độ to mỗi 0,5 giây của cả hai; đọc ngắt quãng 0,6 giây xem có mất tiếng không.
     #[test] #[ignore] fn cleans() {
-        let (e, mut m) = (Echo::start().expect("không mở được"), crate::ear::Mic::open().unwrap());
+        let (e, mut m) = (Echo::start().expect("không mở được"), super::super::Mic::open().unwrap());
         let (t, mut x, mut y) = (std::time::Instant::now(), vec![], vec![]);
         while t.elapsed().as_secs_f32() < 12.0 { x.extend(e.try_iter().flatten()); y.extend(m.read(false)); std::thread::sleep(std::time::Duration::from_millis(if t.elapsed().as_secs() > 9 { 600 } else { 30 })) }
-        let db = |x: &[f32]| x.chunks(8000).map(|c| format!("{:.4} ", crate::ear::loud(c))).collect::<String>();
+        let db = |x: &[f32]| x.chunks(8000).map(|c| format!("{:.4} ", crate::engine::ear::loud(c))).collect::<String>();
         println!("khử {} mẫu: {}\nthường {} mẫu: {}", x.len(), db(&x), y.len(), db(&y));
     }
 }

@@ -1,6 +1,7 @@
 //! Phần Windows: cửa sổ trong suốt, ô nhập, hộp chọn tệp.
 //! Ô nhập là ô EDIT gốc của Windows đặt đè lên hình vẽ, nên bộ gõ tiếng Việt chạy như trong mọi app và chữ không nhảy.
-use crate::{paint::*, win::*, Act, App, BOX, FIELD, INK};
+use super::{api::*, install, paint::HAND, picture::paste};
+use crate::ui::{app::{Act, App, BOX, FIELD, INK}, geom::*};
 use std::{cell::{Cell, RefCell}, ptr::{null, null_mut}, sync::atomic::{AtomicBool, AtomicIsize, AtomicUsize, Ordering::SeqCst}};
 
 static WND: AtomicUsize = AtomicUsize::new(0);
@@ -178,9 +179,9 @@ unsafe fn dropped(d: H) { let l = listed(d); DragFinish(d); with(|a| a.add(&l));
 unsafe fn pasted(h: H) -> bool {
     let l = if IsClipboardFormatAvailable(15) != 0 { if OpenClipboard(h) == 0 { return false } let d = GetClipboardData(15); let l = if d.is_null() { String::new() } else { listed(d) }; CloseClipboard(); l }
     else if IsClipboardFormatAvailable(13) == 0 && IsClipboardFormatAvailable(2) != 0 {
-        let d = crate::chats::dir().join("tep");
+        let d = crate::engine::chats::dir().join("tep");
         let to = d.join(format!("anh-{}.png", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |t| t.as_millis())));
-        if std::fs::create_dir_all(&d).is_err() || !crate::thumb::paste(h, &to) { return false }
+        if std::fs::create_dir_all(&d).is_err() || !paste(h, &to) { return false }
         to.display().to_string()
     } else { return false };
     if l.is_empty() { return false }
@@ -241,7 +242,7 @@ fn pick(name: Option<String>, any: bool) -> Option<String> {
     unsafe {
         let (mut b, mut o): (Vec<u16>, OPENFILE) = (vec![0; 32768], std::mem::zeroed());
         let kinds = wide(if name.is_some() { "PNG\0*.png\0JPG\0*.jpg\0" } else if any { "Tất cả\0*.*\0" } else { "Ảnh\0*.png;*.jpg;*.jpeg;*.webp;*.bmp\0" });
-        let (dir, ext) = (wide(crate::install::downloads().unwrap_or_default()), wide("png"));
+        let (dir, ext) = (wide(install::downloads().unwrap_or_default()), wide("png"));
         (o.cb, o.owner, o.filter, o.file, o.nfile) = (std::mem::size_of::<OPENFILE>() as u32, wnd(), kinds.as_ptr(), b.as_mut_ptr(), b.len() as u32);
         let ok = if let Some(n) = name {
             for (i, c) in n.encode_utf16().enumerate() { *o.file.add(i) = c }
@@ -357,7 +358,7 @@ pub fn run() {
     unsafe {
         SetProcessDpiAwarenessContext(-4);
         CoInitializeEx(null_mut(), 2);
-        if crate::install::handle() { return }
+        if install::handle() { return }
         let (inst, name) = (GetModuleHandleW(null()), wide("GaloaBubble"));
         RegisterClassW(&WNDCLASS { style: 0, proc, ce: 0, we: 0, inst, icon: null_mut(), cursor: null_mut(), bg: null_mut(), menu: null(), name: name.as_ptr() });
         // Trong suốt từng điểm ảnh, không có trên thanh tác vụ.
@@ -371,7 +372,7 @@ pub fn run() {
         frame();
         ShowWindow(h, 8);
         // Vừa cài xong: mở khung chat luôn.
-        if crate::install::fresh() { click(Act::Open) }
+        if install::fresh() { click(Act::Open) }
         let mut m: MSG = std::mem::zeroed();
         while GetMessageW(&mut m, null_mut(), 0, 0) > 0 { TranslateMessage(&m); DispatchMessageW(&m); }
         APP.with(|a| a.borrow_mut().take());

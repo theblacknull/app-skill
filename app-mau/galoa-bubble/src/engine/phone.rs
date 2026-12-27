@@ -1,6 +1,7 @@
 //! Đổi câu chữ thành phiên âm cho giọng đọc: đọc số, ngày giờ, đơn vị, viết tắt ra lời, rồi tra phiên âm từng từ.
 //! Bảng phiên âm `assets/phien-am.gz` có mọi tiếng Việt và các từ tiếng Anh hay gặp; cách đọc viết tắt nằm ở `assets/doc-chu.txt`.
-use crate::{ear::gunzip, json::parse};
+use super::ear::gunzip;
+use crate::json::parse;
 use std::collections::{HashMap, HashSet};
 
 // ---- Số ra lời ----
@@ -96,13 +97,13 @@ impl Phones {
     /// `tokenizer` là tệp tokenizer.json nằm trong mô hình.
     pub fn load(tokenizer: &str) -> Result<Phones, String> {
         let bad = || "Bảng phiên âm bị hỏng".to_string();
-        let dict = gunzip(include_bytes!("../assets/phien-am.gz")).and_then(|b| String::from_utf8(b).ok()).ok_or_else(bad)?;
+        let dict = gunzip(include_bytes!("../../assets/phien-am.gz")).and_then(|b| String::from_utf8(b).ok()).ok_or_else(bad)?;
         let v = parse(tokenizer).ok_or_else(bad)?;
         let crate::json::V::Obj(vocab) = v.at("model.vocab") else { return Err(bad()) };
         let ids = vocab.iter().filter_map(|(k, v)| if let crate::json::V::Num(n) = v { Some((k.clone(), *n as u16)) } else { None }).collect();
         let merges = v.at("model.merges").list().iter().enumerate().filter_map(|(i, p)| match p.list() { [a, b] => Some(((a.str().to_string(), b.str().to_string()), i)), _ => p.str().split_once(' ').map(|(a, b)| ((a.into(), b.into()), i)) }).collect();
         let mut p = Phones { dict, abbr: HashMap::new(), brand: vec![], unit: HashMap::new(), sign: HashMap::new(), letter: HashMap::new(), coin: HashMap::new(), lead: HashSet::new(), kings: HashSet::new(), atoms: HashSet::new(), ids, merges };
-        for l in include_str!("../assets/doc-chu.txt").lines() {
+        for l in include_str!("../../assets/doc-chu.txt").lines() {
             let mut f = l.split('\t');
             let (Some(t), Some(k), v) = (f.next(), f.next(), f.next().unwrap_or("")) else { continue };
             let c = k.chars().next().unwrap_or(' ');

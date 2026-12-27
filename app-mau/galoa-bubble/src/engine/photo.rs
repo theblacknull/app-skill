@@ -1,7 +1,8 @@
 //! Plugin Poster: tải về khi bật, và chỉ cho AI biết công cụ của nó. Mọi cách tìm mẫu, tải mẫu, thiết kế nằm trong plugin (`bin\poster.exe` và skill), không nằm ở đây.
 //! Ở đây chỉ còn phiên `photocraft-cli serve` cho bảng sửa ảnh; nó chỉ đọc và ghi được trong thư mục `Pictures\Galoa`.
-use crate::{ear::{download, gunzip, sha256}, json::{parse, V}, obj};
-use std::{env, fs, io::{BufRead, BufReader, Write}, os::windows::process::CommandExt, path::{Path, PathBuf}, sync::atomic::{AtomicBool, Ordering::SeqCst}, process::{Child, ChildStdin, ChildStdout, Command, Stdio}};
+use super::ear::{download, gunzip};
+use crate::{json::{parse, V}, obj, os::{self, quiet, sha256}};
+use std::{env, fs, io::{BufRead, BufReader, Write}, path::{Path, PathBuf}, sync::atomic::{AtomicBool, Ordering::SeqCst}, process::{Child, ChildStdin, ChildStdout, Stdio}};
 
 /// Plugin ở github.com/theblacknull/poster. Chương trình ghim đúng một bản và so mã băm; skill và kho mẫu thì plugin tự lấy bản mới nhất.
 const FROM: &str = "https://raw.githubusercontent.com/theblacknull/poster/";
@@ -9,7 +10,7 @@ const PIN: &str = "5b1d7dd74d7e21f90e9ae42905066601752f45d0";
 const EXE: (u64, &str) = (48007862, "739de207e7809e59e3d85e244a6ee94ed337923d74ae2055ba3c688ca2008022");
 const TOOL: (u64, &str) = (1720320, "b6bf17917dbf0814d8cc4bdbb94bf00008332214611983c8040487a91beb564d");
 const DLL: (u64, &str) = (124544, "d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066");
-pub fn base() -> PathBuf { crate::config::dir().join("plugin").join("poster") }
+pub fn base() -> PathBuf { super::config::dir().join("plugin").join("poster") }
 /// Chương trình làm ảnh của plugin; None là chưa tải.
 pub fn cli() -> Option<PathBuf> { tool()?; Some(base().join("bin").join("photocraft-cli.exe")).filter(|p| p.is_file()) }
 /// Công cụ của plugin; bản cũ hơn bản app này cần thì coi như chưa có.
@@ -61,7 +62,7 @@ pub fn bring(f: &str) -> Option<String> {
     }
     None
 }
-pub fn home() -> PathBuf { crate::install::pictures().unwrap_or_else(env::temp_dir).join("Galoa") }
+pub fn home() -> PathBuf { os::pictures().unwrap_or_else(env::temp_dir).join("Galoa") }
 /// Tham số cho Claude biết các công cụ; rỗng khi tắt hoặc chưa tải plugin.
 pub fn args(on: bool) -> Vec<String> {
     if !on { return vec![] }
@@ -76,8 +77,8 @@ impl Craft {
     pub fn start() -> Result<Craft, String> {
         let dir = home();
         fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        let mut child = Command::new(cli().ok_or("PhotoCraft is not installed")?).arg("serve").arg("--automation-read-root").arg(&dir).arg("--automation-write-root").arg(&dir)
-            .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(0x0800_0000).spawn().map_err(|e| e.to_string())?;
+        let mut child = quiet(cli().ok_or("PhotoCraft is not installed")?).arg("serve").arg("--automation-read-root").arg(&dir).arg("--automation-write-root").arg(&dir)
+            .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(|e| e.to_string())?;
         let (stdin, out) = (child.stdin.take().ok_or("stdin")?, BufReader::new(child.stdout.take().ok_or("stdout")?));
         Ok(Craft { child, stdin, out, n: 0 })
     }

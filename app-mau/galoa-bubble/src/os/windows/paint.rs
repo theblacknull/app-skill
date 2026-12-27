@@ -1,7 +1,7 @@
 //! Lớp vẽ của Windows. Máy khác chỉ cần một tệp có cùng `Gfx` và `Lay`.
 //! Direct2D (CPU) và DirectWrite vẽ lên một ảnh trong suốt. Toạ độ theo đơn vị 96 dpi.
-use crate::win::*;
-pub use crate::geom::*;
+use super::api::*;
+use crate::ui::geom::*;
 use std::{collections::HashMap, ffi::c_void, ptr::{null, null_mut}};
 
 #[link(name = "d2d1")] extern "system" { fn D2D1CreateFactory(t: u32, id: *const GUID, o: H, out: *mut H) -> i32; }
@@ -14,7 +14,7 @@ pub unsafe fn free(o: H) { if !o.is_null() { f::<unsafe extern "system" fn(H) ->
 #[repr(C)] #[derive(Default)] struct Metrics { l: f32, t: f32, w: f32, wt: f32, h: f32, lw: f32, lh: f32, bidi: u32, lines: u32 }
 
 /// Phông chữ tay của Galoa, nằm trong exe. Nạp một lần cho cả hai lớp vẽ; Windows quá cũ thì trả về null và dùng Segoe UI.
-pub const HAND: [&[u8]; 2] = [include_bytes!("../assets/hand400.ttf"), include_bytes!("../assets/hand500.ttf")];
+pub const HAND: [&[u8]; 2] = [include_bytes!("../../../assets/hand400.ttf"), include_bytes!("../../../assets/hand500.ttf")];
 unsafe fn hand(dw: H) -> H {
     static SET: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     type Out = unsafe extern "system" fn(H, *mut H) -> i32;
@@ -54,6 +54,8 @@ impl Lay {
     }
     fn measure(&mut self) { let mut m = Metrics::default(); unsafe { f::<unsafe extern "system" fn(H, *mut Metrics) -> i32>(self.p, 60)(self.p, &mut m); } self.w = m.wt.ceil(); self.h = m.h.ceil(); }
 }
+/// Chỗ để vẽ lên, do cửa sổ đưa cho.
+pub type Target = H;
 pub struct Gfx { d2: H, dw: H, rt: H, brushes: HashMap<u32, H>, fonts: HashMap<Font, H>, icons: HashMap<&'static str, H>, dots: H, round: H }
 impl Drop for Gfx { fn drop(&mut self) { unsafe { for b in self.brushes.values().chain(self.fonts.values()).chain(self.icons.values()) { free(*b) } for o in [self.dots, self.round, self.rt, self.dw, self.d2] { free(o) } } } }
 impl Gfx {
@@ -73,7 +75,7 @@ impl Gfx {
             Some(Gfx { d2, dw, rt, brushes: HashMap::new(), fonts: HashMap::new(), icons: HashMap::new(), dots: null_mut(), round })
         }
     }
-    pub fn begin(&mut self, dc: H, w: i32, h: i32) -> bool {
+    pub fn begin(&mut self, dc: Target, w: i32, h: i32) -> bool {
         unsafe {
             if f::<unsafe extern "system" fn(H, H, *const RECT) -> i32>(self.rt, 57)(self.rt, dc, &RECT { l: 0, t: 0, r: w, b: h }) != 0 { return false }
             f::<unsafe extern "system" fn(H)>(self.rt, 48)(self.rt);

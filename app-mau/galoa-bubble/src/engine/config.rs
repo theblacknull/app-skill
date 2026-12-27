@@ -1,5 +1,5 @@
-//! Những gì chọn trong cài đặt, lưu ở `%APPDATA%\galoa-bubble\config.json`. Khoá lạ trong tệp được giữ nguyên.
-use crate::json::{parse, V};
+//! Những gì chọn trong cài đặt, lưu ở tệp `config.json` trong thư mục dữ liệu. Khoá lạ trong tệp được giữ nguyên.
+use crate::{json::{parse, V}, os};
 use std::path::PathBuf;
 
 #[derive(Clone, Default)]
@@ -16,7 +16,7 @@ pub struct Config {
     pub poster: bool,
     pub live: bool,
 }
-pub fn dir() -> PathBuf { PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("galoa-bubble") }
+pub use os::data_dir as dir;
 
 impl Config {
     pub fn load() -> Config { Config::from(std::fs::read_to_string(dir().join("config.json")).ok().and_then(|s| parse(&s)).unwrap_or_default()) }
@@ -49,7 +49,7 @@ pub const MODEL: &str = "haiku";
 pub fn models(cli: &str) -> Vec<String> {
     let mut o = vec![];
     if cli != "codex" { o.extend(["haiku", "sonnet", "opus", "fable"].map(String::from)); return o }
-    let home = std::env::var_os("CODEX_HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(std::env::var_os("USERPROFILE").unwrap_or_default()).join(".codex"));
+    let home = std::env::var_os("CODEX_HOME").map(PathBuf::from).unwrap_or_else(|| os::home().join(".codex"));
     if let Some(v) = std::fs::read_to_string(home.join("models_cache.json")).ok().and_then(|s| parse(&s)) { o.extend(v.get("models").list().iter().filter(|m| m.s("visibility") == "list").map(|m| m.s("slug").to_string()).take(6)) }
     o
 }

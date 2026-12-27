@@ -1,8 +1,9 @@
 //! Nói chuyện với CLI có sẵn trên máy.
 //! Claude chạy suốt giữa các tin (`stream-json` cả vào lẫn ra) nên chỉ chờ khởi động một lần và chữ hiện ra dần. Codex chạy một lần cho mỗi tin.
-use crate::{config::{dir, Config, TELL}, json::{parse, V}, obj};
+use super::config::{dir, Config, TELL};
+use crate::{json::{parse, V}, obj, os::{self, quiet}};
 use hermes::find;
-use std::{io::{BufRead, BufReader, Write}, os::windows::process::CommandExt, path::PathBuf, process::{Child, ChildStdin, Command, Stdio}, sync::{atomic::{AtomicBool, AtomicU8, Ordering::SeqCst}, mpsc::Sender}};
+use std::{io::{BufRead, BufReader, Write}, process::{Child, ChildStdin, Command, Stdio}, sync::{atomic::{AtomicBool, AtomicU8, Ordering::SeqCst}, mpsc::Sender}};
 
 pub enum Event { Session(String), Delta(String), Reply(String), Failed(String), Ended, Fixed, /** Đã dò xong CLI trên máy. */ Linked, /** Lời nhắc hoặc kết quả chạy nền. */ Note(String), /** Còn việc ngầm, đừng tắt. */ Keep, /** Claude đang làm ảnh (rỗng) hoặc vừa lưu ảnh ở đây. */ Art(String) }
 /// Mỗi sự kiện kèm số lượt chạy, để bỏ qua tin muộn của tiến trình đã tắt.
@@ -37,7 +38,7 @@ fn parts(m: &str, files: &[String]) -> Result<V, String> {
     Ok(V::Arr(l))
 }
 /// Đổi khoá này thì phải chạy lại Claude.
-pub fn key(c: &Config) -> String { format!("{}|{}|{}|{}", c.cli, brain(c), c.model, c.poster && crate::photo::cli().is_some()) }
+pub fn key(c: &Config) -> String { format!("{}|{}|{}|{}", c.cli, brain(c), c.model, c.poster && super::photo::cli().is_some()) }
 
 pub const MISSING: &str = "Máy chưa cài";
 pub const LOGIN: &str = "chưa đăng nhập";
@@ -50,9 +51,9 @@ pub fn check(tx: Tx, wake: impl Fn() + Send + 'static) {
     std::thread::spawn(move || {
         std::thread::scope(|s| for (i, name) in ["claude", "codex"].into_iter().enumerate() { s.spawn(move || {
             let v = match find(name) { None => 1, Some(p) => {
-                let mut c = Command::new(p);
+                let mut c = quiet(p);
                 clean(&mut c);
-                c.args(if i == 0 { ["auth", "status"] } else { ["login", "status"] }).current_dir(std::env::temp_dir()).stdin(Stdio::null()).creation_flags(0x0800_0000);
+                c.args(if i == 0 { ["auth", "status"] } else { ["login", "status"] }).current_dir(std::env::temp_dir()).stdin(Stdio::null());
                 c.output().map_or(1, |o| if signed_out(&(String::from_utf8_lossy(&o.stdout) + String::from_utf8_lossy(&o.stderr))) { 2 } else { 3 })
             } };
             LINKS[i].store(v, SeqCst);
@@ -82,32 +83,31 @@ static OLD: AtomicBool = AtomicBool::new(false);
 pub fn too_old(e: &str) -> bool { e.contains("unknown option") && !OLD.swap(true, SeqCst) }
 /// Mở cửa sổ lệnh để cài hoặc đăng nhập CLI; đóng cửa sổ thì báo `Fixed`.
 pub fn repair(name: &'static str, id: u32, tx: Tx, wake: impl Fn() + Send + 'static) {
-    let run = |mut c: Command| { for (k, _) in std::env::vars_os() { let n = k.to_string_lossy(); if n.starts_with("CLAUDE") || n.starts_with("ANTHROPIC") { c.env_remove(&k); } } c.creation_flags(0x10).spawn() };
+    let run = |mut c: Command| { for (k, _) in std::env::vars_os() { let n = k.to_string_lossy(); if n.starts_with("CLAUDE") || n.starts_with("ANTHROPIC") { c.env_remove(&k); } } os::shown(&mut c).spawn() };
     let c = match (find(name), name) {
         (Some(p), "codex") => { let mut c = Command::new(p); c.arg("login"); c }
         (Some(p), _) => { let mut c = Command::new(p); c.args(["auth", "login"]); c }
-        // Lệnh cài chính thức của từng hãng.
-        (None, "codex") => { let mut c = Command::new("cmd"); c.args(["/c", "start", "https://developers.openai.com/codex/cli"]); c }
-        (None, _) => { let mut c = Command::new("powershell"); c.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "irm https://claude.ai/install.ps1 | iex; & \"$env:USERPROFILE\\.local\\bin\\claude.exe\" auth login"]); c }
+        // Chưa có thì mở cách cài chính thức của hãng.
+        (None, _) => os::get_cli(name),
     };
     if let Ok(mut p) = run(c) { std::thread::spawn(move || { let _ = p.wait(); let _ = tx.send((id, Event::Fixed)); wake(); }); }
 }
 fn launch(name: &str, args: &[String]) -> Result<Child, String> { launch_env(name, args, &[]) }
 fn launch_env(name: &str, args: &[String], env: &[(&str, &str)]) -> Result<Child, String> {
     let title = match name { "codex" => "Codex", "hermes" => "Hermes", _ => "Claude Code" };
-    let mut c = Command::new(if name == "hermes" { std::env::current_exe().ok() } else { find(name) }.ok_or_else(|| format!("{MISSING} {title}."))?);
+    let mut c = quiet(if name == "hermes" { std::env::current_exe().ok() } else { find(name) }.ok_or_else(|| format!("{MISSING} {title}."))?);
     clean(&mut c);
     c.env("MAX_THINKING_TOKENS", "0").envs(env.iter().copied());
     for k in ["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "DISABLE_TELEMETRY", "DISABLE_AUTOUPDATER", "CLAUDE_CODE_DISABLE_CLAUDE_MDS", "CLAUDE_CODE_DISABLE_AUTO_MEMORY"] { c.env(k, "1"); }
-    c.current_dir(if name == "hermes" { std::env::var_os("USERPROFILE").map(PathBuf::from) } else { None }.unwrap_or_else(std::env::temp_dir)).args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).creation_flags(0x0800_0000).spawn().map_err(|e| format!("Không chạy được {title}: {e}"))
+    c.current_dir(if name == "hermes" { Some(os::home()) } else { None }.unwrap_or_else(std::env::temp_dir)).args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e| format!("Không chạy được {title}: {e}"))
 }
 fn last_line(b: &[u8]) -> Option<String> { String::from_utf8_lossy(b).lines().rev().find(|l| !l.trim().is_empty()).map(|l| l.trim().chars().take(200).collect()) }
 
 /// Mở Hermes hoặc Claude; cả hai nói cùng một thứ tiếng.
 pub fn start(c: &Config, session: &str, id: u32, tx: Tx, wake: impl Fn() + Send + 'static) -> Result<Worker, String> {
-    let extra = if !c.poster { "\n\nYou cannot make images now. If asked for a poster or image, only say: turn on Poster in Settings (the gear), then ask again." } else if crate::photo::cli().is_none() { "\n\nThe image tool is still being downloaded. If asked to make an image, only say it will be ready in a few minutes." } else { "\n\nAsked for a poster or image: call `skill` first and do exactly what it says, in its order, including the short question form it wants sent before drawing. Never list files with a command. Leave out facts you were not given. Asked what samples or insignia there are, or to see one: call `library` with show=true and answer from it." };
+    let extra = if !c.poster { "\n\nYou cannot make images now. If asked for a poster or image, only say: turn on Poster in Settings (the gear), then ask again." } else if super::photo::cli().is_none() { "\n\nThe image tool is still being downloaded. If asked to make an image, only say it will be ready in a few minutes." } else { "\n\nAsked for a poster or image: call `skill` first and do exactly what it says, in its order, including the short question form it wants sent before drawing. Never list files with a command. Leave out facts you were not given. Asked what samples or insignia there are, or to see one: call `library` with show=true and answer from it." };
     if c.cli == "hermes" {
-        let art = crate::photo::args(c.poster);
+        let art = super::photo::args(c.poster);
         let mcp = art.get(1).and_then(|t| parse(t)).map(|v| v.get("mcpServers").dump()).unwrap_or_default();
         let mut a: Vec<String> = ["--hermes", "--stream", session].map(String::from).into();
         a.retain(|x| !x.is_empty());
@@ -121,7 +121,7 @@ pub fn start(c: &Config, session: &str, id: u32, tx: Tx, wake: impl Fn() + Send 
     if !c.model.is_empty() { a.extend(["--model".into(), c.model.clone()]) }
     let old = OLD.load(SeqCst);
     // Chế độ an toàn chặn cả công cụ làm ảnh, nên có công cụ thì tắt riêng hook và tệp dặn dò của máy.
-    let art = crate::photo::args(c.poster);
+    let art = super::photo::args(c.poster);
     // Nối tiếp chuyện cũ vẫn theo lời dặn mới nhất; không suy nghĩ thì trả lời nhanh nhất.
     if !old { a.extend(["--system-prompt-snapshot", "off", "--effort", "low"].map(String::from)) }
     // Đổi model hay cài đặt giữa chừng vẫn nói tiếp chuyện cũ.
@@ -140,9 +140,9 @@ fn listen(mut child: Child, key: String, soft: bool, id: u32, tx: Tx, wake: impl
             let e = match v.s("type") {
                 "stream_event" if v.at("event.delta.type").str() == "text_delta" => Event::Delta(v.at("event.delta.text").str().into()),
                 "assistant" if v.at("message.content").list().iter().any(|c| c.s("name").starts_with("mcp__anh__")) => Event::Art(String::new()),
-                "user" => match v.at("message.content").list().iter().flat_map(|c| c.get("content").list()).find_map(|c| c.s("text").strip_prefix(crate::photo::SAVED)) { Some(t) => Event::Art(t.lines().next().unwrap_or("").into()), None => continue },
+                "user" => match v.at("message.content").list().iter().flat_map(|c| c.get("content").list()).find_map(|c| c.s("text").strip_prefix(super::photo::SAVED)) { Some(t) => Event::Art(t.lines().next().unwrap_or("").into()), None => continue },
                 "tool" if v.s("name").starts_with("mcp__anh__") => Event::Art(String::new()),
-                "tool_done" => match v.s("text").strip_prefix(crate::photo::SAVED) { Some(t) => Event::Art(t.lines().next().unwrap_or("").into()), None => continue },
+                "tool_done" => match v.s("text").strip_prefix(super::photo::SAVED) { Some(t) => Event::Art(t.lines().next().unwrap_or("").into()), None => continue },
                 "keep" => Event::Keep,
                 "result" => {
                     if !v.b("is_error") && !send(Event::Session(v.s("session_id").into())) { return }

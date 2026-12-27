@@ -1,4 +1,4 @@
-//! Tài khoản đăng nhập web do người dùng tự cất. Mật khẩu khoá bằng DPAPI, chỉ được gõ thẳng vào trang; model không bao giờ thấy.
+//! Tài khoản đăng nhập web do người dùng tự cất. Mật khẩu khoá bằng kho khoá của máy, chỉ được gõ thẳng vào trang; model không bao giờ thấy.
 use crate::{json::{parse, V}, net, store::*, util::*};
 use std::path::PathBuf;
 

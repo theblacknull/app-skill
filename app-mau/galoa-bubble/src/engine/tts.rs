@@ -1,7 +1,8 @@
 //! Đọc thành tiếng ngay trên máy, tự viết, không thư viện: mở tệp GGUF, chạy mạng 8 bit, dựng âm 48 kHz.
 //! Mỗi khung 80 ms gồm 16 mã: thân mạng 12 lớp nghĩ ra khung kế tiếp, một lớp nhỏ đọc lần lượt 16 mã, rồi bộ dựng âm đổi mã thành sóng.
-use crate::{voice::{fast, half, par, softmax, unhalf, Mat, Out}, win::{CloseHandle, CreateFileMappingW, MapViewOfFile, UnmapViewOfFile, H as Handle}};
-use std::{collections::{HashMap, VecDeque}, f32::consts::PI, fs::File, os::windows::io::AsRawHandle, path::Path, ptr::{null, null_mut}, sync::Arc};
+use super::voice::{fast, half, par, softmax, unhalf, Mat, Out};
+use crate::os::Map;
+use std::{collections::{HashMap, VecDeque}, f32::consts::PI, path::Path, sync::Arc};
 
 pub const RATE: usize = 48000;
 const H: usize = 768;
@@ -15,24 +16,6 @@ type Res<T> = Result<T, String>;
 
 // ---- Tệp GGUF ----
 struct Tensor { dims: Vec<usize>, kind: u32, at: usize }
-/// Tệp mô hình ánh xạ vào bộ nhớ: Windows nạp phần đang dùng và tự bỏ khi thiếu RAM.
-struct Map { p: *const u8, n: usize }
-unsafe impl Send for Map {}
-unsafe impl Sync for Map {}
-impl Map {
-    fn open(p: &Path) -> Res<Arc<Map>> {
-        let f = File::open(p).map_err(|e| e.to_string())?;
-        let n = f.metadata().map_err(|e| e.to_string())?.len() as usize;
-        unsafe {
-            let m = CreateFileMappingW(f.as_raw_handle().cast(), null_mut(), 2, 0, 0, null());
-            let v = if m.is_null() { m } else { MapViewOfFile(m, 4, 0, 0, 0) };
-            if !m.is_null() { CloseHandle(m); }
-            if v.is_null() { Err("không đọc được tệp giọng đọc".into()) } else { Ok(Arc::new(Map { p: v.cast(), n })) }
-        }
-    }
-    fn all(&self) -> &[u8] { unsafe { std::slice::from_raw_parts(self.p, self.n) } }
-}
-impl Drop for Map { fn drop(&mut self) { unsafe { UnmapViewOfFile(self.p as Handle); } } }
 struct Gguf { map: Arc<Map>, t: HashMap<String, Tensor>, base: usize, files: Vec<Vec<u8>> }
 /// Đọc phần đầu tệp từ bộ nhớ.
 struct Cur<'a>(&'a [u8], usize);
@@ -76,7 +59,7 @@ impl Gguf {
         let t = self.t.get(k).filter(|t| t.dims.iter().product::<usize>() == n).ok_or_else(|| format!("giọng đọc thiếu {k}"))?;
         let size = match t.kind { 0 => n * 4, 1 | 30 => n * 2, 8 => n / 32 * 34, _ => return Err(format!("giọng đọc: kiểu số lạ ở {k}")) };
         let at = self.base + t.at;
-        if at + size > self.map.n { return Err("tệp giọng đọc bị hỏng".into()) }
+        if at + size > self.map.all().len() { return Err("tệp giọng đọc bị hỏng".into()) }
         Ok((at, at + size, t.kind))
     }
     fn vec(&self, k: &str, n: usize) -> Res<Vec<f32>> {
@@ -145,7 +128,7 @@ fn dot8(x: &[i16], sx: &[f32], w: &[u8]) -> f32 {
         let h = _mm_add_ps(h, _mm_movehl_ps(h, h));
         _mm_cvtss_f32(_mm_add_ss(h, _mm_shuffle_ps(h, h, 1)))
     }
-    if crate::voice::avx() { return unsafe { go(x, sx, w) } }
+    if super::voice::avx() { return unsafe { go(x, sx, w) } }
     x.chunks_exact(32).zip(w.chunks_exact(34)).zip(sx).map(|((x, w), a)| x.iter().zip(&w[2..]).map(|(x, w)| *x as i32 * *w as i8 as i32).sum::<i32>() as f32 * a * half(u16::from_le_bytes([w[0], w[1]]))).sum()
 }
 /// Bảng số 16 bit nằm trong tệp, đọc tới hàng nào đổi hàng đó.
@@ -153,7 +136,7 @@ struct Half { at: usize, map: Arc<Map> }
 impl Half {
     fn row(&self, i: usize, o: &mut [f32; H]) {
         let b = &self.map.all()[self.at + i * H * 2..self.at + (i + 1) * H * 2];
-        if crate::voice::avx() { unhalf(unsafe { std::slice::from_raw_parts(b.as_ptr().cast(), H) }, o) } else { for (o, b) in o.iter_mut().zip(b.chunks_exact(2)) { *o = half(u16::from_le_bytes([b[0], b[1]])) } }
+        if super::voice::avx() { unhalf(unsafe { std::slice::from_raw_parts(b.as_ptr().cast(), H) }, o) } else { for (o, b) in o.iter_mut().zip(b.chunks_exact(2)) { *o = half(u16::from_le_bytes([b[0], b[1]])) } }
     }
     fn heads(&self, v: &[f32]) -> Vec<f32> { let mut o = [0.0; H]; (0..CODES).map(|i| { self.row(i, &mut o); fast(|| dot(&o, v)) }).collect() }
 }
@@ -179,7 +162,7 @@ fn gelu(x: &mut [f32]) {
     fast(|| for v in x {
         let z = v.abs() * std::f32::consts::FRAC_1_SQRT_2;
         let t = 1.0 / (1.0 + 0.3275911 * z);
-        let e = 1.0 - t * (0.2548296 + t * (-0.28449672 + t * (1.4214138 + t * (-1.4531521 + t * 1.0614054)))) * crate::voice::exp(-z * z);
+        let e = 1.0 - t * (0.2548296 + t * (-0.28449672 + t * (1.4214138 + t * (-1.4531521 + t * 1.0614054)))) * super::voice::exp(-z * z);
         *v = 0.5 * (*v + v.abs() * e);
     })
 }
@@ -233,7 +216,7 @@ fn turn(x: &mut [f32], d: usize, heads: usize, at: usize, pairs: bool) {
 
 // ---- Thân mạng ----
 struct Gate { gate: Q8, up: Q8, down: Q8 }
-impl Gate { fn run(&self, x: &[f32]) -> Vec<f32> { let (mut a, b) = (self.gate.mul(x), self.up.mul(x)); crate::voice::silu(&mut a); for (a, b) in a.iter_mut().zip(b) { *a *= b } self.down.mul(&a) } }
+impl Gate { fn run(&self, x: &[f32]) -> Vec<f32> { let (mut a, b) = (self.gate.mul(x), self.up.mul(x)); super::voice::silu(&mut a); for (a, b) in a.iter_mut().zip(b) { *a *= b } self.down.mul(&a) } }
 struct Layer { n1: Vec<f32>, n2: Vec<f32>, q: Q8, k: Q8, v: Q8, o: Q8, qn: Vec<f32>, kn: Vec<f32>, ff: Gate }
 struct Small { n1: Vec<f32>, n2: Vec<f32>, qkv: Q8, o: Q8, qn: Vec<f32>, kn: Vec<f32>, ff: Gate }
 pub struct Voice { anchor: Vec<f32>, codes: Vec<u16> }
@@ -490,7 +473,7 @@ mod tests { use super::*;
         for (i, c) in l.chunks_exact(3).enumerate() {
             let n: Vec<u16> = c[0].split(' ').map(|x| x.parse().unwrap()).collect();
             let want: Vec<u16> = c[1].split(' ').map(|x| x.parse().unwrap()).collect();
-            let vs = crate::say::voices();
+            let vs = crate::engine::say::voices();
             let v = &vs[n[0] as usize];
             let v = m.voice(&v.who, &v.codes);
             let mut x = vec![];

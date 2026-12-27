@@ -1,7 +1,7 @@
 //! Hermes: lõi trợ lý tự học của Galoa, viết lại bằng Rust, không dùng thư viện ngoài.
 //! Chạy một mình là chương trình lệnh `hermes`; Galoa Bubble gọi thẳng vào đây.
 #[macro_use] pub mod json;
-mod win;
+mod os;
 mod util;
 mod net;
 mod proc;
@@ -68,7 +68,7 @@ pub fn main() -> i32 {
     let from = |i: usize| a.get(i..).unwrap_or_default().join(" ");
     let show = |r: Result<String, String>| match r { Ok(t) => { println!("{t}"); 0 } Err(e) => { eprintln!("{e}"); 1 } };
     // Chữ tiếng Việt in ra cửa sổ lệnh cần bảng mã UTF-8.
-    if !arg(0).starts_with("--") { unsafe { win::SetConsoleOutputCP(65001); } }
+    if !arg(0).starts_with("--") { os::utf8() }
     match arg(0) {
         "--tools" => tools::serve(),
         "--stream" => stream::run(arg(1)),
@@ -105,14 +105,14 @@ pub fn main() -> i32 {
             "export" => Session::load(arg(2)).map(|s| s.transcript(usize::MAX, false)).ok_or("Không có cuộc chat đó".into()),
             _ => Ok(cmd::talks().iter().take(30).map(|s| format!("{} · {} · {}", s.id, util::local_text(s.meta.i("updated")), s.meta.s("title"))).collect::<Vec<_>>().join("\n")),
         }),
-        "backup" => { let f = std::env::current_dir().unwrap_or_default().join(arg(1)); if !arg(1).ends_with(".zip") || f.exists() { eprintln!("Hãy cho tên tệp .zip chưa có"); return 2 } let mut c = proc::quiet(&std::path::Path::new(&std::env::var("SystemRoot").unwrap_or("C:\\Windows".into())).join("System32\\tar.exe")); let ok = c.args(["-a", "-c", "-f"]).arg(&f).args(["--exclude", "browser", "--exclude", "tmp", "--exclude", "*.lock", "-C"]).arg(root()).arg(".").status().is_ok_and(|s| s.success()); show(if ok { Ok(format!("Đã cất vào {}", f.display())) } else { Err("Không nén được".into()) }) }
+        "backup" => { let f = std::env::current_dir().unwrap_or_default().join(arg(1)); if !arg(1).ends_with(".zip") || f.exists() { eprintln!("Hãy cho tên tệp .zip chưa có"); return 2 } let mut c = proc::quiet(&os::tar()); let ok = c.args(["-a", "-c", "-f"]).arg(&f).args(["--exclude", "browser", "--exclude", "tmp", "--exclude", "*.lock", "-C"]).arg(root()).arg(".").status().is_ok_and(|s| s.success()); show(if ok { Ok(format!("Đã cất vào {}", f.display())) } else { Err("Không nén được".into()) }) }
         "doctor" => {
             let yes = |n: &str, ok: Option<String>, hint: &str| println!("{} {n:<12} {}", if ok.is_some() { "✓" } else { "✗" }, ok.unwrap_or(hint.into()));
-            yes("Claude", brain::find("claude").map(|p| p.display().to_string()), "chưa cài: irm https://claude.ai/install.ps1 | iex");
+            yes("Claude", brain::find("claude").map(|p| p.display().to_string()), os::GET_CLAUDE);
             yes("Codex", brain::find("codex").map(|p| p.display().to_string()), "chưa cài (không bắt buộc)");
             yes("API", Some(config().at("api.url").str().to_string()).filter(|u| !u.is_empty()), "chưa đặt (không bắt buộc): hermes api setup");
             yes("Máy khác", remote::here().map(|r| r.label()), "không, đang làm trên máy này");
-            yes("Python", proc::which("python").filter(|p| !p.to_string_lossy().contains("WindowsApps")).map(|p| p.display().to_string()), "chưa cài: execute_code sẽ không chạy");
+            yes("Python", proc::which("python3").or_else(|| proc::which("python")).map(|p| p.display().to_string()), "chưa cài: execute_code sẽ không chạy");
             yes("Dữ liệu", Some(home().display().to_string()), "");
             yes("Chạy nền", gateway_on().then(|| "đang mở".into()), "đang tắt: hermes gateway install");
             0
@@ -128,22 +128,17 @@ pub fn main() -> i32 {
     }
 }
 fn gateway(what: &str) -> i32 {
-    let run = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-    let reg = |a: &[&str]| std::process::Command::new("reg").args(a).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status().is_ok_and(|s| s.success());
     match what {
         "setup" => {
             println!("1. Trong Telegram, nhắn @BotFather, gõ /newbot rồi làm theo.\n2. Dán mã bot vào đây rồi bấm Enter:");
             let mut s = String::new();
             let _ = std::io::stdin().read_line(&mut s);
-            match telegram::set_key(&s) { Ok(()) => { println!("Đã lưu (mã hoá theo tài khoản Windows này). Chạy: hermes gateway"); 0 } Err(e) => { eprintln!("{e}"); 1 } }
+            match telegram::set_key(&s) { Ok(()) => { println!("Đã lưu (mã hoá theo tài khoản trên máy này). Chạy: hermes gateway"); 0 } Err(e) => { eprintln!("{e}"); 1 } }
         }
         "install" => {
-            let e = std::env::current_exe().unwrap_or_default().display().to_string();
-            // Chạy ẩn khi đăng nhập Windows.
-            let c = format!("powershell -NoProfile -WindowStyle Hidden -Command \"Start-Process -WindowStyle Hidden '{}' 'gateway','run'\"", e.replace('\'', "''"));
-            if reg(&["add", run, "/v", "HermesGateway", "/d", &c, "/f"]) { println!("Đã đặt chạy nền khi mở máy. Bỏ: hermes gateway uninstall"); 0 } else { eprintln!("Không đặt được"); 1 }
+            if os::autostart(true) { println!("Đã đặt chạy nền khi mở máy. Bỏ: hermes gateway uninstall"); 0 } else { eprintln!("Không đặt được"); 1 }
         }
-        "uninstall" => { if reg(&["delete", run, "/v", "HermesGateway", "/f"]) { println!("Đã bỏ"); 0 } else { println!("Chưa đặt"); 1 } }
+        "uninstall" => { if os::autostart(false) { println!("Đã bỏ"); 0 } else { println!("Chưa đặt"); 1 } }
         "" | "run" => {
             if gateway_on() { eprintln!("Đã có một cổng đang chạy"); return 1 }
             println!("Hermes đang chạy nền. Đóng cửa sổ này để tắt.");

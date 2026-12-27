@@ -1,16 +1,19 @@
 //! Nút micro: nghe rồi ghi thành chữ ngay trên máy (xem `voice.rs`). Tiếng nói không gửi đi đâu.
 //! Mô hình tiếng Việt của Telegram (35 MB) tải một lần ở lần bấm đầu tiên; bộ nhớ của nó được trả lại khi nghe xong.
-use crate::{config::dir, echo::Echo, fix::{upper, Fix}, voice::{Model, Word, RATE}, win::*};
-use std::{fs, os::windows::process::CommandExt, path::{Path, PathBuf}, process::{Command, Stdio}, ptr::{null, null_mut}, sync::{atomic::{AtomicBool, AtomicU32, Ordering::SeqCst}, mpsc::{channel, Receiver, TryRecvError}, Arc}, thread::sleep, time::{Duration, Instant}};
+use super::{config::dir, fix::{upper, Fix}, voice::{Model, Word, RATE}};
+use crate::os::{self, quiet, sha256, Echo, Mic};
+use std::{fs, path::{Path, PathBuf}, process::Stdio, sync::{atomic::{AtomicBool, AtomicU32, Ordering::SeqCst}, mpsc::{channel, Receiver, TryRecvError}, Arc}, thread::sleep, time::{Duration, Instant}};
 
 /// Bản mô hình cố định: cỡ và SHA-256 của tệp nén.
 const FROM: &str = "https://huggingface.co/TelegramMessenger/TinyASR/resolve/7a22af6ecb5b28aab96afb92be6b528b079a4d7d/models/vi.tzf.gz";
 const SIZE_GZ: u64 = 36794068;
 const HASH: &str = "57435cb0ccc03aabd571b15fe550dcb5474f7abc75d4e7f541aaa7d5cf6d25fe";
+/// Một khúc tiếng 0,1 giây.
+const BUF: usize = RATE / 10;
 /// Im lặng chừng này giây thì tự tắt micro.
 const QUIET: u64 = 20;
-const DEAD: &str = "Micro không có tiếng. Xem micro có bị tắt không và quyền micro trong Settings của Windows.";
-const NO_MIC: &str = "Không mở được micro. Xem lại micro và quyền micro trong Settings của Windows.";
+const DEAD: &str = "Micro không có tiếng. Xem micro có bị tắt không và quyền micro trong cài đặt của máy.";
+const NO_MIC: &str = "Không mở được micro. Xem lại micro và quyền micro trong cài đặt của máy.";
 
 /// `Voice`, `Nothing`, `Turn` chỉ có trong live: có người đang nói, hoá ra không nói gì, nói xong một lượt.
 pub enum Heard { Loading(u32), Ready, Text(String), Voice, Nothing, Turn(String), Failed(String), Done }
@@ -51,25 +54,19 @@ pub fn fetch(stop: &AtomicBool, say: &dyn Fn(Heard)) -> Result<(), String> {
     let out = if sha256(&raw) == HASH { gunzip(&raw) } else { None };
     fs::write(&tmp, out.ok_or("Tệp giọng nói tải về bị hỏng. Bấm micro để tải lại.")?).and_then(|_| fs::rename(&tmp, &to)).map_err(|e| e.to_string())
 }
-/// Tải bằng curl có sẵn của Windows; đứt giữa chừng thì lần sau tải tiếp.
+/// Tải bằng curl có sẵn của máy; đứt giữa chừng thì lần sau tải tiếp.
 pub fn download(url: &str, to: &Path, size: u64, stop: &AtomicBool, say: &dyn Fn(u64)) -> Result<(), String> {
     let have = || fs::metadata(to).map_or(0, |m| m.len());
     if have() > size { let _ = fs::remove_file(to); }
     if have() == size { return Ok(()) }
     let bad = || "Không tải được giọng nói. Kiểm tra mạng rồi bấm lại.".to_string();
-    let curl = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_default()).join(r"System32\curl.exe");
-    let mut c = Command::new(curl).args(["-sfL", "--proto", "=https", "--proto-redir", "=https", "--connect-timeout", "20", "--speed-limit", "1000", "--speed-time", "30", "--retry", "2", "-C", "-", "-o"]).arg(to).arg(url)
-        .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).creation_flags(0x0800_0000).spawn().map_err(|_| bad())?;
+    let mut c = quiet(os::curl()).args(["-sfL", "--proto", "=https", "--proto-redir", "=https", "--connect-timeout", "20", "--speed-limit", "1000", "--speed-time", "30", "--retry", "2", "-C", "-", "-o"]).arg(to).arg(url)
+        .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().map_err(|_| bad())?;
     loop {
         say(have());
         if stop.load(SeqCst) { let _ = c.kill(); let _ = c.wait(); return Ok(()) }
         match c.try_wait() { Ok(None) => sleep(Duration::from_millis(200)), Ok(Some(s)) if s.success() && have() == size => return Ok(()), _ => return Err(bad()) }
     }
-}
-pub fn sha256(b: &[u8]) -> String {
-    let mut o = [0u8; 32];
-    let ok = unsafe { BCryptHash(0x41, null(), 0, b.as_ptr(), b.len() as u32, o.as_mut_ptr(), 32) } == 0;
-    if ok { o.iter().map(|x| format!("{x:02x}")).collect() } else { String::new() }
 }
 /// Giải nén gzip (RFC 1951, 1952).
 pub fn gunzip(b: &[u8]) -> Option<Vec<u8>> {
@@ -152,41 +149,6 @@ fn inflate(b: &[u8], size: usize) -> Option<Vec<u8>> {
         if last { return Some(o) }
     }
 }
-
-// ---- Micro ----
-const BUF: usize = RATE / 10;
-/// Micro mặc định, 16 kHz một kênh, ghi vòng tròn 4 giây.
-pub struct Mic { h: H, heads: Vec<WAVEHDR>, _data: Vec<Vec<i16>>, next: usize }
-impl Mic {
-    pub fn open() -> Option<Mic> {
-        unsafe {
-            let (f, mut h) = (WAVEFORMAT { tag: 1, ch: 1, rate: RATE as u32, bytes: RATE as u32 * 2, align: 2, bits: 16, more: 0 }, null_mut());
-            if waveInOpen(&mut h, u32::MAX, &f, 0, 0, 0) != 0 { return None }
-            let mut data = vec![vec![0i16; BUF]; 40];
-            let heads = data.iter_mut().map(|d| WAVEHDR { data: d.as_mut_ptr(), len: BUF as u32 * 2, got: 0, user: 0, flags: 0, loops: 0, next: null_mut(), res: 0 }).collect();
-            let mut m = Mic { h, heads, _data: data, next: 0 };
-            for w in &mut m.heads { waveInPrepareHeader(h, w, SIZE); waveInAddBuffer(h, w, SIZE); }
-            (waveInStart(h) == 0).then_some(m)
-        }
-    }
-    /// Những gì đã thu từ lần đọc trước.
-    pub fn read(&mut self, last: bool) -> Vec<f32> {
-        let mut o = vec![];
-        unsafe {
-            if last { waveInReset(self.h); }
-            for _ in 0..self.heads.len() {
-                let w: *mut WAVEHDR = &mut self.heads[self.next];
-                if std::ptr::read_volatile(&(*w).flags) & 1 == 0 { break }
-                o.extend(std::slice::from_raw_parts((*w).data, (*w).got as usize / 2).iter().map(|s| *s as f32 / 32768.0));
-                self.next = (self.next + 1) % self.heads.len();
-                if last { (*w).flags &= !1 } else { waveInAddBuffer(self.h, w, SIZE); }
-            }
-        }
-        o
-    }
-}
-const SIZE: u32 = std::mem::size_of::<WAVEHDR>() as u32;
-impl Drop for Mic { fn drop(&mut self) { unsafe { waveInReset(self.h); for w in &mut self.heads { waveInUnprepareHeader(self.h, w, SIZE); } waveInClose(self.h); } } }
 
 // ---- Nghe ----
 /// Đoạn đang nói được nghe lại từ đầu mỗi lần có thêm tiếng, nên chữ cứ đúng dần; ngừng đủ lâu thì chốt và sang đoạn mới.

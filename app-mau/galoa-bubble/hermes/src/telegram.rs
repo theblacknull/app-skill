@@ -3,7 +3,7 @@ use crate::{agent::*, brain::*, cmd::{self, Act}, json::{parse, V}, net, store::
 use std::{collections::HashMap, sync::{atomic::{AtomicBool, Ordering::SeqCst}, mpsc::{channel, Receiver, Sender}, Arc}, time::{Duration, Instant}};
 
 fn key() -> Option<String> { seal(config().at("telegram.token").str(), true).filter(|k| !k.is_empty()) }
-pub fn set_key(k: &str) -> Result<(), String> { let k = k.trim(); if !(k.contains(':') && k.len() < 100 && k.bytes().all(|c| c.is_ascii_alphanumeric() || b":_-".contains(&c))) { return Err("Mã bot không đúng dạng".into()) } set("telegram.token", Some(V::from(seal(k, false).ok_or("Windows không mã hoá được")?))) }
+pub fn set_key(k: &str) -> Result<(), String> { let k = k.trim(); if !(k.contains(':') && k.len() < 100 && k.bytes().all(|c| c.is_ascii_alphanumeric() || b":_-".contains(&c))) { return Err("Mã bot không đúng dạng".into()) } set("telegram.token", Some(V::from(seal(k, false).ok_or("Máy không mã hoá được")?))) }
 fn call(key: &str, what: &str, body: V, ms: i32) -> Result<V, String> {
     // HERMES_TELEGRAM chỉ để thử với máy chủ giả trên máy này.
     let base = std::env::var("HERMES_TELEGRAM").ok().filter(|b| b.starts_with("http://127.0.0.1:")).unwrap_or("https://api.telegram.org".into());

@@ -14,6 +14,7 @@ fn main() {
     assert!(env::var("CARGO_CFG_TARGET_FEATURE").is_ok_and(|f| f.contains("crt-static")), "Hãy chạy cargo trong thư mục của app");
     let (out, v) = (PathBuf::from(env::var("OUT_DIR").unwrap()), env::var("CARGO_PKG_VERSION").unwrap());
     let name = env::var("CARGO_PKG_DESCRIPTION").unwrap();
+    assert!(!name.is_empty(), "Thiếu description trong Cargo.toml: đó là tên app hiện cho người dùng");
     let (n, a) = (v.replace('.', ","), env::current_dir().unwrap().join("assets").display().to_string().replace('\\', "\\\\"));
     let (src, res) = (out.join("app.rc"), out.join("app.res"));
     fs::write(&src, format!("1 ICON \"{a}\\\\icon.ico\"\n1 24 \"{a}\\\\app.manifest\"\n1 VERSIONINFO\nFILEVERSION {n},0\nPRODUCTVERSION {n},0\nFILEOS 0x40004\nFILETYPE 1\nBEGIN\nBLOCK \"StringFileInfo\"\nBEGIN\nBLOCK \"040904B0\"\nBEGIN\nVALUE \"FileDescription\", \"{name}\"\nVALUE \"ProductName\", \"{name}\"\nVALUE \"CompanyName\", \"{name}\"\nVALUE \"FileVersion\", \"{v}\"\nVALUE \"ProductVersion\", \"{v}\"\nEND\nEND\nBLOCK \"VarFileInfo\"\nBEGIN\nVALUE \"Translation\", 0x409, 1200\nEND\nEND\n")).unwrap();
@@ -30,7 +31,9 @@ fn one_code(d: &std::path::Path) {
         let p = e.path();
         if p.is_dir() { one_code(&p); continue }
         let s = fs::read_to_string(&p).unwrap_or_default();
-        for (i, l) in s.lines().enumerate() { for k in ["#[cfg(windows", "#[cfg(unix", "target_os", "std::os::", "extern \"", "C:\\"] { assert!(!l.contains(k), "{}:{}: `{k}` chỉ được nằm trong src/os/", p.display(), i + 1) } }
+        let code = s.lines().position(|l| l.trim() == "#[cfg(test)]").unwrap_or(usize::MAX);
+        // Đường dẫn mẫu trong bài test thì được.
+        for (i, l) in s.lines().enumerate() { for k in ["#[cfg(windows", "#[cfg(unix", "target_os", "std::os::", "os::windows", "os::unix", "extern \"", "C:\\"] { assert!(!l.contains(k) || k == "C:\\" && i > code, "{}:{}: `{k}` chỉ được nằm trong src/os/", p.display(), i + 1) } }
     }
 }
 /// Khoá bí mật lọt vào mã thì không cho build: ai có exe cũng lấy ra được.

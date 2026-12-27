@@ -1,13 +1,8 @@
-use crate::win::*;
-use std::{fs, path::Path, ptr::null_mut, time::{SystemTime, UNIX_EPOCH}};
+use crate::os;
+use std::{fs, path::Path, time::{SystemTime, UNIX_EPOCH}};
 
 pub fn now() -> i64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64) }
-pub fn random<const N: usize>() -> [u8; N] {
-    let mut b = [0; N];
-    // Không có số ngẫu nhiên an toàn thì dừng hẳn, không dùng tạm nguồn yếu.
-    assert!(unsafe { BCryptGenRandom(null_mut(), b.as_mut_ptr(), N as u32, 2) } == 0);
-    b
-}
+pub fn random<const N: usize>() -> [u8; N] { let mut b = [0; N]; os::random(&mut b); b }
 pub fn hex(b: &[u8]) -> String { b.iter().map(|x| format!("{x:02x}")).collect() }
 pub fn uuid() -> String {
     let mut b = random::<16>();
@@ -34,32 +29,17 @@ pub fn unb64(s: &str) -> Vec<u8> {
     }
     o
 }
-/// Mã hoá khoá API bằng DPAPI: chỉ đúng tài khoản Windows này giải được.
-pub fn seal(s: &str, open: bool) -> Option<String> {
-    unsafe {
-        let mut d = if open { unb64(s) } else { s.as_bytes().to_vec() };
-        let (i, mut o) = (BLOB { len: d.len() as u32, p: d.as_mut_ptr() }, BLOB { len: 0, p: null_mut() });
-        let z = null_mut();
-        let ok = if open { CryptUnprotectData(&i, z, z, z, z, 1, &mut o) } else { CryptProtectData(&i, std::ptr::null(), z, z, z, 1, &mut o) };
-        if ok == 0 { return None }
-        let r = std::slice::from_raw_parts(o.p, o.len as usize).to_vec();
-        LocalFree(o.p as H);
-        if open { String::from_utf8(r).ok() } else { Some(b64(&r)) }
-    }
-}
+/// Khoá chữ bí mật bằng kho khoá của máy: chỉ đúng tài khoản này mở được.
+pub fn seal(s: &str, open: bool) -> Option<String> { if open { String::from_utf8(os::crypt(&mut unb64(s), true)?).ok() } else { Some(b64(&os::crypt(&mut s.as_bytes().to_vec(), false)?)) } }
 /// Đọc một dòng mà không hiện chữ đang gõ.
 pub fn hidden(ask: &str) -> String {
     use std::io::Write;
     print!("{ask}");
     let _ = std::io::stdout().flush();
-    let (mut m, mut s) = (0u32, String::new());
-    unsafe {
-        let h = GetStdHandle(-10i32 as u32);
-        let on = GetConsoleMode(h, &mut m) != 0;
-        if on { SetConsoleMode(h, m & !4); }
-        let _ = std::io::stdin().read_line(&mut s);
-        if on { SetConsoleMode(h, m); println!() }
-    }
+    let mut s = String::new();
+    let hid = os::echo(false);
+    let _ = std::io::stdin().read_line(&mut s);
+    if hid { os::echo(true); println!() }
     s.trim_end_matches(['\r', '\n']).into()
 }
 /// Ghi nguyên tử: mất điện giữa chừng vẫn còn bản cũ.
@@ -67,37 +47,32 @@ pub fn save(p: &Path, d: &str) -> std::io::Result<()> { let t = p.with_extension
 pub fn clip(s: &str, n: usize) -> String { if s.chars().count() <= n { s.into() } else { s.chars().take(n).chain("…".chars()).collect() } }
 /// Cắt theo byte nhưng không cắt giữa ký tự.
 pub fn cut(s: &str, mut n: usize) -> &str { if n >= s.len() { return s } while !s.is_char_boundary(n) { n -= 1 } &s[..n] }
-/// Chữ từ chương trình dòng lệnh: UTF-8 nếu được, không thì bảng mã OEM của máy.
-pub fn console_text(b: &[u8]) -> String {
-    if let Ok(s) = std::str::from_utf8(b) { return s.into() }
-    unsafe {
-        let cp = GetOEMCP();
-        let n = MultiByteToWideChar(cp, 0, b.as_ptr(), b.len() as i32, null_mut(), 0);
-        let mut w = vec![0u16; n.max(0) as usize];
-        MultiByteToWideChar(cp, 0, b.as_ptr(), b.len() as i32, w.as_mut_ptr(), n);
-        String::from_utf16_lossy(&w)
-    }
-}
+/// Chữ từ chương trình dòng lệnh: UTF-8 nếu được, không thì theo bảng mã của máy.
+pub fn console_text(b: &[u8]) -> String { std::str::from_utf8(b).map_or_else(|_| os::console_text(b), Into::into) }
 
-const EPOCH: i64 = 116_444_736_000_000_000;
-pub fn systime(ms: i64, local: bool) -> SYSTEMTIME {
-    unsafe {
-        let (f, mut u, mut l) = ((ms * 10_000 + EPOCH) as u64, SYSTEMTIME::default(), SYSTEMTIME::default());
-        FileTimeToSystemTime(&f, &mut u);
-        if !local { return u }
-        SystemTimeToTzSpecificLocalTime(null_mut(), &u, &mut l);
-        l
-    }
+/// Ngày giờ trên lịch. `dow` là thứ, 0 là Chủ nhật.
+#[derive(Clone, Copy, Default, Debug)] pub struct Time { pub y: u16, pub mo: u16, pub dow: u16, pub d: u16, pub h: u16, pub mi: u16, pub s: u16, pub ms: u16 }
+const DAY: i64 = 86_400_000;
+/// Mốc thời gian (mili giây từ 1970) thành ngày giờ, theo giờ máy hoặc giờ UTC.
+pub fn systime(ms: i64, local: bool) -> Time {
+    let ms = if local { ms + os::offset(ms) } else { ms };
+    let (days, t) = (ms.div_euclid(DAY), ms.rem_euclid(DAY));
+    // Lịch 400 năm, bắt đầu từ 1/3 để ngày nhuận nằm cuối năm.
+    let z = days + 719_468;
+    let (era, e) = (z.div_euclid(146_097), z.rem_euclid(146_097));
+    let yoe = (e - e / 1460 + e / 36_524 - e / 146_096) / 365;
+    let doy = e - (365 * yoe + yoe / 4 - yoe / 100);
+    let k = (5 * doy + 2) / 153;
+    let mo = if k < 10 { k + 3 } else { k - 9 };
+    Time { y: (yoe + era * 400 + (mo <= 2) as i64) as u16, mo: mo as u16, dow: (days + 4).rem_euclid(7) as u16, d: (doy - (153 * k + 2) / 5 + 1) as u16, h: (t / 3_600_000) as u16, mi: (t / 60_000 % 60) as u16, s: (t / 1000 % 60) as u16, ms: (t % 1000) as u16 }
 }
-pub fn from_local(l: &SYSTEMTIME) -> i64 {
-    unsafe {
-        let (mut u, mut f) = (SYSTEMTIME::default(), 0u64);
-        TzSpecificLocalTimeToSystemTime(null_mut(), l, &mut u);
-        SystemTimeToFileTime(&u, &mut f);
-        (f as i64 - EPOCH) / 10_000
-    }
+pub fn from_utc(l: &Time) -> i64 {
+    let (y, m) = (l.y as i64 - (l.mo <= 2) as i64, l.mo as i64);
+    let (era, yoe) = (y.div_euclid(400), y.rem_euclid(400));
+    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + l.d as i64 - 1;
+    (era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468) * DAY + l.h as i64 * 3_600_000 + l.mi as i64 * 60_000 + l.s as i64 * 1000 + l.ms as i64
 }
-pub fn from_utc(l: &SYSTEMTIME) -> i64 { let mut f = 0u64; unsafe { SystemTimeToFileTime(l, &mut f) }; (f as i64 - EPOCH) / 10_000 }
+pub fn from_local(l: &Time) -> i64 { let t = from_utc(l); t - os::offset(t - os::offset(t)) }
 pub fn local_text(ms: i64) -> String { let t = systime(ms, true); format!("{:04}-{:02}-{:02} {:02}:{:02}", t.y, t.mo, t.d, t.h, t.mi) }
 
 #[cfg(test)]
@@ -109,5 +84,6 @@ mod tests {
         assert_eq!(seal(&seal("bí mật", false).unwrap(), true).unwrap(), "bí mật");
         assert_eq!(cut("đậm", 2), "đ"); assert_eq!(cut("đậm", 3), "đ");
     }
+    #[test] fn calendar() { for (s, t) in [("1970-01-01 4", 0), ("2000-02-29 2", 951_782_400_000), ("2100-03-01 1", 4_107_542_400_000), ("2026-12-31 4", 1_798_675_200_000)] { let l = systime(t, false); assert_eq!((format!("{:04}-{:02}-{:02} {}", l.y, l.mo, l.d, l.dow), from_utc(&l)), (s.into(), t)) } }
     #[test] fn time() { assert_eq!(from_utc(&systime(1798269198598, false)), 1798269198598); let t = systime(1798269198598, true); assert_eq!(from_local(&t), 1798269198598); }
 }

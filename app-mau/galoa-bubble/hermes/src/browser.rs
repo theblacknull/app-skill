@@ -1,13 +1,10 @@
 //! Điều khiển trình duyệt Edge (hoặc Chrome) bằng CDP qua WebSocket tự viết. Dùng hồ sơ riêng, không đụng trình duyệt của người dùng.
-use crate::{json::{parse, V}, proc, store::*, util::*, vault};
+use crate::{json::{parse, V}, os, store::*, util::*, vault};
 use std::{fs, io::{Read, Write}, net::TcpStream, path::PathBuf, process::Child, sync::Mutex, time::{Duration, Instant}};
 
 struct Tab { s: TcpStream, n: i64, own: Option<Child>, /** Cách trả lời hộp thoại kế tiếp và những gì nó đã nói. */ yes: Option<String>, said: Vec<String>, /** Mật khẩu đã gõ vào trang, để che khỏi mọi kết quả. */ hide: Vec<String>, /** Model đã chạy mã riêng trong trang này. */ own_code: bool }
 static TAB: Mutex<Option<Tab>> = Mutex::new(None);
-fn exe() -> Option<PathBuf> {
-    let b = |k: &str| PathBuf::from(std::env::var_os(k).unwrap_or_default());
-    [b("ProgramFiles(x86)").join(r"Microsoft\Edge\Application\msedge.exe"), b("ProgramFiles").join(r"Microsoft\Edge\Application\msedge.exe"), b("ProgramFiles").join(r"Google\Chrome\Application\chrome.exe"), b("LOCALAPPDATA").join(r"Google\Chrome\Application\chrome.exe")].into_iter().find(|p| p.is_file())
-}
+fn exe() -> Option<PathBuf> { os::browsers().into_iter().find(|p| p.is_file()) }
 fn port() -> Option<u16> { read(home().join("browser").join("DevToolsActivePort")).lines().next()?.parse().ok() }
 fn join(p: u16) -> Option<TcpStream> { let s = TcpStream::connect_timeout(&([127, 0, 0, 1], p).into(), Duration::from_millis(500)).ok()?; s.set_read_timeout(Some(Duration::from_secs(30))).ok()?; Some(s) }
 fn page(p: u16) -> Option<String> {
@@ -105,7 +102,7 @@ impl Tab {
         let pick = |k: &str| format!("(()=>{{const e=document.querySelector('[data-hm-{k}]');e.focus();e.select();return document.activeElement===e}})()");
         if f.contains('u') { if self.js(&pick("u"))? != "true" { return Err("Could not reach the user name field".into()) } self.call("Input.insertText", obj! { "text" => v.s("user") })?; }
         if f.contains('p') {
-            let p = vault::secret(&v).ok_or("The saved password cannot be opened on this Windows account")?;
+            let p = vault::secret(&v).ok_or("The saved password cannot be opened on this account")?;
             if self.js(&pick("p"))? != "true" { return Err("Could not reach the password field".into()) }
             same(self)?;
             if !self.hide.contains(&p) { self.hide.push(p.clone()) }
@@ -188,21 +185,15 @@ fn key(t: &mut Tab, k: &str) -> Result<(), String> {
 }
 
 // ---- Màn hình máy tính ----
-#[repr(C)] #[derive(Clone, Copy)] struct INPUT { kind: u32, _p: u32, d: [u32; 8] }
-#[link(name = "user32")] extern "system" { fn SendInput(n: u32, i: *const INPUT, cb: i32) -> u32; }
-fn mouse(x: i32, y: i32, data: i32, flags: u32) { let i = INPUT { kind: 0, _p: 0, d: [x as u32, y as u32, data as u32, flags, 0, 0, 0, 0] }; unsafe { SendInput(1, &i, 40) }; }
-fn press(vk: u16, ch: u16, flags: u32) { let i = INPUT { kind: 1, _p: 0, d: [vk as u32 | (ch as u32) << 16, flags, 0, 0, 0, 0, 0, 0] }; unsafe { SendInput(1, &i, 40) }; }
 static SIZE: Mutex<(f64, f64)> = Mutex::new((0.0, 0.0));
-/// Thu nhỏ ảnh bằng PowerShell; trả JPEG và cỡ ảnh.
+/// Thu nhỏ một ảnh, hoặc chụp màn hình khi `from` rỗng; trả JPEG và cỡ ảnh.
 fn shrink(from: &str, max: u32) -> Result<(Vec<u8>, f64, f64), String> {
     let to = std::env::temp_dir().join(format!("hermes-{}.jpg", uuid()));
-    let load = if from.is_empty() { "$b=[Windows.Forms.Screen]::PrimaryScreen.Bounds;$i=New-Object Drawing.Bitmap $b.Width,$b.Height;$g=[Drawing.Graphics]::FromImage($i);$g.CopyFromScreen($b.Location,[Drawing.Point]::Empty,$b.Size)".to_string() } else { format!("$i=[Drawing.Image]::FromFile('{}')", from.replace('\'', "''")) };
-    let r = proc::shell(&format!("Add-Type -AssemblyName System.Drawing,System.Windows.Forms;{load};$k=[Math]::Min(1,{max}/[Math]::Max($i.Width,$i.Height));$w=[int]($i.Width*$k);$h=[int]($i.Height*$k);$o=New-Object Drawing.Bitmap $i,$w,$h;$o.Save('{}',[Drawing.Imaging.ImageFormat]::Jpeg);\"$w $h\"", to.display().to_string().replace('\'', "''")), &std::env::temp_dir(), 40, &|| false);
+    let r = os::shrink(from, max, &to);
     let b = fs::read(&to);
     let _ = fs::remove_file(&to);
-    let (_, s) = r?;
-    let mut n = s.split_whitespace().filter_map(|x| x.parse().ok());
-    Ok((b.map_err(|_| format!("Cannot read the picture. {}", clip(&s, 200)))?, n.next().unwrap_or(1.0), n.next().unwrap_or(1.0)))
+    let (b, r) = (b.map_err(|_| format!("Cannot read the picture. {}", r.as_ref().err().map_or(String::new(), |e| clip(e, 200))))?, r?);
+    Ok((b, r.0 as f64, r.1 as f64))
 }
 /// Ảnh để model xem: (base64, kiểu).
 /// Như `picture`, thêm PDF.
@@ -222,16 +213,9 @@ pub fn screen(a: &V) -> Result<Seen, String> {
         if w == 0.0 { return Err("Capture the screen first; x and y are pixels of that picture".into()) }
         let (x, y) = (a.n("x").unwrap_or(0.0), a.n("y").unwrap_or(0.0));
         if x < 0.0 || y < 0.0 || x > w || y > h { return Err("x, y are outside the picture".into()) }
-        mouse((x / w * 65535.0) as i32, (y / h * 65535.0) as i32, 0, 0x8001);
-        std::thread::sleep(Duration::from_millis(60));
-        let hit = |a: u32, b: u32| { mouse(0, 0, 0, a); mouse(0, 0, 0, b) };
-        match act { "click" => hit(2, 4), "double_click" => { hit(2, 4); hit(2, 4) } "right_click" => hit(8, 16), "scroll" => mouse(0, 0, if a.s("text") == "up" { 480 } else { -480 }, 0x800), _ => {} }
-    } else if act == "type" {
-        for c in a.s("text").encode_utf16() { if c == 10 { press(13, 0, 0); press(13, 0, 2) } else { press(0, c, 4); press(0, c, 6) } }
-    } else if act == "key" {
-        let k: Vec<u16> = a.s("text").to_lowercase().split('+').map(|k| Some(match k.trim() { "ctrl" => 17, "alt" => 18, "shift" => 16, "win" => 91, "enter" => 13, "tab" => 9, "esc" | "escape" => 27, "space" => 32, "backspace" => 8, "delete" => 46, "home" => 36, "end" => 35, "up" => 38, "down" => 40, "left" => 37, "right" => 39, "pageup" => 33, "pagedown" => 34, k if k.len() == 1 && k.as_bytes()[0].is_ascii_alphanumeric() => k.as_bytes()[0].to_ascii_uppercase() as u16, k if k.starts_with('f') => 111 + k[1..].parse::<u16>().ok().filter(|n| (1..=12).contains(n))?, _ => return None })).collect::<Option<_>>().ok_or("Unknown key")?;
-        for v in &k { press(*v, 0, 0) }
-        for v in k.iter().rev() { press(*v, 0, 2) }
+        os::point(x / w, y / h, match act { "click" => os::Hit::Click, "double_click" => os::Hit::Double, "right_click" => os::Hit::Right, "scroll" => os::Hit::Scroll(a.s("text") == "up"), _ => os::Hit::Move })?;
+    } else if act == "type" { os::type_text(a.s("text"))?
+    } else if act == "key" { os::press_keys(&a.s("text").to_lowercase().split('+').map(str::trim).collect::<Vec<_>>())?
     } else { return Err(format!("Unknown action '{act}'")) }
     std::thread::sleep(Duration::from_millis(500));
     screen(&obj! { "action" => "capture" })

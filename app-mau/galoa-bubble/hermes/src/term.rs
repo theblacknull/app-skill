@@ -1,56 +1,13 @@
 //! Cửa sổ lệnh: ô nhập nhiều dòng, gợi ý lệnh, lịch sử, gõ tiếp khi đang chạy, dừng bằng Esc hoặc Ctrl+C.
-use crate::{agent::*, brain::*, cmd::{self, Act}, cron, store::*, util::*, win::*};
+use crate::{agent::*, brain::*, cmd::{self, Act}, cron, store::*, util::*};
+use crate::os::{cols, key, Con, K};
 use std::{collections::VecDeque, io::Write, sync::{atomic::{AtomicBool, Ordering::SeqCst}, Arc, Mutex}, time::Duration};
 
 const DIM: &str = "\x1b[90m";
 const GOLD: &str = "\x1b[33m";
 const END: &str = "\x1b[0m";
 fn out(s: &str) { let mut o = std::io::stdout().lock(); let _ = o.write_all(s.as_bytes()).and_then(|_| o.flush()); }
-fn input() -> H { unsafe { GetStdHandle(-10i32 as u32) } }
-struct Con { was_in: u32, was_out: u32 }
-impl Con {
-    /// None khi chữ đến từ ống chứ không phải bàn phím.
-    fn new() -> Option<Con> { unsafe {
-        let (i, o, mut a, mut b) = (input(), GetStdHandle(-11i32 as u32), 0, 0);
-        SetConsoleOutputCP(65001); SetConsoleCP(65001);
-        if GetConsoleMode(o, &mut b) != 0 { SetConsoleMode(o, b | 5); }
-        if GetConsoleMode(i, &mut a) == 0 || b == 0 { return None }
-        // Tắt xử lý Ctrl+C và chọn chữ nhanh; tự đọc từng phím.
-        SetConsoleMode(i, 0x80);
-        SetConsoleCtrlHandler(None, 1);
-        Some(Con { was_in: a, was_out: b })
-    } }
-    fn loose(&self) { unsafe { SetConsoleMode(input(), self.was_in | 0x80); } }
-    fn tight(&self) { unsafe { SetConsoleMode(input(), 0x80); } }
-}
-impl Drop for Con { fn drop(&mut self) { unsafe { SetConsoleMode(input(), self.was_in); SetConsoleMode(GetStdHandle(-11i32 as u32), self.was_out); } } }
-enum K { Char(char), Enter, Line, Back, Del, Left, Right, Up, Down, Home, End, Tab, Esc, Int, Eof, KillWord, KillLine }
-/// Phím kế tiếp nếu có. Dán chữ thì các phím đến dồn, khi đó Enter là xuống dòng.
-fn key() -> Option<K> { unsafe {
-    static HIGH: Mutex<u16> = Mutex::new(0);
-    loop {
-        let mut n = 0;
-        if GetNumberOfConsoleInputEvents(input(), &mut n) == 0 || n == 0 { return None }
-        let mut r = KEYREC::default();
-        if ReadConsoleInputW(input(), &mut r, 1, &mut n) == 0 { return None }
-        // Alt+số gửi chữ khi nhả phím Alt.
-        if r.kind != 1 || r.down == 0 && !(r.vk == 18 && r.ch != 0) { continue }
-        let (ctrl, alt, shift) = (r.ctrl & 12 != 0, r.ctrl & 3 != 0, r.ctrl & 16 != 0);
-        return Some(match r.vk {
-            13 => { let mut m = 0; GetNumberOfConsoleInputEvents(input(), &mut m); if alt || shift || ctrl || m > 2 { K::Line } else { K::Enter } }
-            8 if ctrl => K::KillWord, 8 => K::Back, 46 => K::Del, 37 => K::Left, 39 => K::Right, 38 => K::Up, 40 => K::Down, 36 => K::Home, 35 => K::End, 9 => K::Tab, 27 => K::Esc,
-            _ => match r.ch {
-                0 => continue, 1 => K::Home, 3 => K::Int, 4 => K::Eof, 5 => K::End, 8 => K::Back, 10 => K::Line, 13 => K::Enter, 21 => K::KillLine, 23 => K::KillWord, 27 => K::Esc, 9 => K::Tab,
-                c if c < 32 => continue,
-                c @ 0xD800..=0xDBFF => { *HIGH.lock().unwrap() = c; continue }
-                c @ 0xDC00..=0xDFFF => { let h = std::mem::take(&mut *HIGH.lock().unwrap()); match char::decode_utf16([h, c]).next() { Some(Ok(c)) => K::Char(c), _ => continue } }
-                c => K::Char(char::from_u32(c as u32).unwrap_or('?')),
-            },
-        });
-    }
-} }
 fn width(c: char) -> usize { match c as u32 { 0x300..=0x36f | 0x200b..=0x200f | 0xfe00..=0xfe0f => 0, 0x1100..=0x115f | 0x2e80..=0xa4cf | 0xac00..=0xd7a3 | 0xf900..=0xfaff | 0xfe30..=0xfe6f | 0xff00..=0xff60 | 0x1f300..=0x1faff | 0x20000..=0x3fffd => 2, _ => 1 } }
-fn cols() -> usize { let mut s = SCREEN::default(); if unsafe { GetConsoleScreenBufferInfo(GetStdHandle(-11i32 as u32), &mut s) } == 0 { return 80 } ((s.win[2] - s.win[0] + 1).max(20)) as usize }
 #[derive(Default)]
 struct Edit { t: Vec<char>, at: usize, row: usize, hist: Vec<String>, hi: usize, keep: String }
 impl Edit {

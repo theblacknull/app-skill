@@ -1,4 +1,4 @@
-//! Chạy lệnh và sửa tệp ở máy khác: máy chủ qua `ssh` có sẵn của Windows, hoặc một container Docker.
+//! Chạy lệnh và sửa tệp ở máy khác: máy chủ qua `ssh` có sẵn trên máy, hoặc một container Docker.
 use crate::{proc::*, store::config, util::*};
 use std::{io::{Read, Write}, process::{Command, Stdio}, time::{Duration, Instant}};
 

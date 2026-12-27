@@ -27,26 +27,14 @@ fn temp(ext: &str, s: &str) -> Result<Temp, String> { let p = home().join("tmp")
 impl Drop for Cli { fn drop(&mut self) { self.job.kill(); let _ = self.ch.wait(); } }
 static OLD: AtomicBool = AtomicBool::new(false);
 
+/// CLI trên máy: bản hãng đặt riêng, bản trong PATH, rồi bản đi kèm app khác (lấy bản mới nhất).
 pub fn find(name: &str) -> Option<PathBuf> {
-    if name == "codex" {
-        let mut own: Vec<_> = fs::read_dir(PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default()).join(r"OpenAI\Codex\bin")).into_iter().flatten().flatten().map(|e| e.path().join("codex.exe")).filter(|d| d.exists()).collect();
-        own.sort_by_key(|d| std::cmp::Reverse(d.metadata().and_then(|m| m.modified()).ok()));
-        if let Some(p) = own.into_iter().next() { return Some(p) }
-    }
-    which(name).or_else(|| bundled(name))
-}
-/// Bản đi kèm app Claude trên máy hay phần mở rộng của VS Code, Cursor; lấy bản mới nhất.
-fn bundled(name: &str) -> Option<PathBuf> {
-    let at = |k: &str| PathBuf::from(std::env::var_os(k).unwrap_or_default());
-    let under = |d: PathBuf, start: &str| -> Vec<PathBuf> { fs::read_dir(d).into_iter().flatten().flatten().filter(|e| e.file_name().to_string_lossy().starts_with(start)).map(|e| e.path()).collect() };
-    let (ext, tail) = if name == "codex" { ("openai.chatgpt-", r"bin\windows-x86_64\codex.exe") } else { ("anthropic.claude-code-", r"resources\native-binary\claude.exe") };
-    let mut l: Vec<PathBuf> = [".vscode", ".cursor", ".windsurf"].iter().flat_map(|e| under(at("USERPROFILE").join(e).join("extensions"), ext)).map(|d| d.join(tail)).collect();
-    if name == "claude" {
-        let mut homes = vec![at("APPDATA")];
-        homes.extend(under(at("LOCALAPPDATA").join("Packages"), "Claude_").into_iter().map(|p| p.join(r"LocalCache\Roaming")));
-        l.extend(homes.into_iter().flat_map(|h| under(h.join(r"Claude\claude-code"), "")).map(|d| d.join("claude.exe")));
-    }
-    l.into_iter().filter(|p| p.is_file()).max_by_key(|p| p.metadata().and_then(|m| m.modified()).ok())
+    let new = |l: Vec<PathBuf>| l.into_iter().filter(|p| p.is_file()).max_by_key(|p| p.metadata().and_then(|m| m.modified()).ok());
+    let (own, tail) = crate::os::cli_places(name);
+    new(own).or_else(|| which(name)).or_else(|| {
+        let ext = if name == "codex" { "openai.chatgpt-" } else { "anthropic.claude-code-" };
+        new([".vscode", ".cursor", ".windsurf"].iter().flat_map(|e| crate::os::under(&crate::os::home().join(e).join("extensions"), ext)).map(|d| d.join(tail)).chain(crate::os::cli_in_apps(name)).collect())
+    })
 }
 fn command(name: &str, w: &Want) -> Result<Command, String> {
     let mut c = quiet(&find(name).ok_or_else(|| format!("Máy chưa cài {}.", if name == "codex" { "Codex" } else { "Claude Code" }))?);
@@ -265,11 +253,11 @@ pub fn system(w: &Want) -> String {
     if w.source == "bubble" { if let Ok(x) = std::env::var("HERMES_EXTRA") { o += &format!("\n\n{x}") } }
     if let Some(r) = crate::remote::here() { o += &format!("\n\n# Another machine\nterminal, process_manage, read_file, write_file, patch and search_files work on {} (POSIX shell, / paths, starting in its home folder), not on this PC. All other tools, execute_code included, run on this PC.", r.label()) }
     let n = systime(now(), true);
-    o + &format!("\n\nToday is {} {:04}-{:02}-{:02}. Windows, PowerShell. Working folder: {}. Your files: {}. Profile: {}.", ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][n.dow as usize % 7], n.y, n.mo, n.d, w.cwd.display(), home().display(), profile())
+    o + &format!("\n\nToday is {} {:04}-{:02}-{:02}. {}. Working folder: {}. Your files: {}. Profile: {}.", ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][n.dow as usize % 7], n.y, n.mo, n.d, crate::os::SHELL, w.cwd.display(), home().display(), profile())
 }
 /// Ghi chú của dự án: tệp gần nhất tính từ thư mục làm việc trở lên, dừng ở gốc kho git.
 fn project(d: &Path) -> Option<(String, String)> {
-    let user = PathBuf::from(std::env::var_os("USERPROFILE").unwrap_or_default());
+    let user = crate::os::home();
     for a in d.ancestors() {
         if a == user || a.parent().is_none() { return None }
         for n in [".hermes.md", "HERMES.md", "AGENTS.md", "CLAUDE.md", ".cursorrules"] { if let Ok(t) = fs::read_to_string(a.join(n)) { if !t.trim().is_empty() { return Some((a.join(n).display().to_string(), cut(&t, 20_000).into())) } } }
@@ -295,6 +283,6 @@ mod tests { use super::*;
         assert!(permit("terminal", &a, &w, &mut g, &mut U(vec![])).is_ok());
         assert!(permit("terminal", &obj! { "command" => "python x.py; rm y" }, &w, &mut g, &mut U(vec![])).is_err());
         assert_eq!(permit("clarify", &obj! { "question" => "?", "choices" => arr!["đỏ", "xanh"] }, &w, &mut g, &mut U(vec!["2"])).unwrap().s("answer"), "xanh");
-        assert!(system(&w).contains("PowerShell"));
+        assert!(system(&w).contains(crate::os::SHELL));
     }
 }

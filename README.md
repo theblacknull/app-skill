@@ -45,7 +45,7 @@ Quả cầu nổi trên màn hình, bấm để chat với AI, nói chuyện tr�
 
 Tải [GaloaBubble-Setup.exe](app-mau/galoa-bubble/GaloaBubble-Setup.exe), mở lên là cài. File chưa ký số nên Windows có thể hiện cảnh báo SmartScreen. Hai mô hình giọng nói tự tải khi bật lần đầu. Mã nguồn: [app-mau/galoa-bubble](app-mau/galoa-bubble), nguồn mô hình và dữ liệu: [GHI-CONG.md](app-mau/galoa-bubble/GHI-CONG.md).
 
-App này làm trước khi skill hoàn thiện, nên còn vài chỗ khác quy tắc hiện tại: vẽ bằng Direct2D của Windows, chỉ có tiếng Việt, chỉ chạy Windows, chưa tự cập nhật. Khung mẫu trong `rust-goc/manh/` đã theo đủ quy tắc mới: tự vẽ trên CPU, exe 0,6 MB, RAM riêng 4 MB, mở trong khoảng 95 ms.
+Mã theo đúng cấu trúc của skill: `src/ui` giao diện, `src/engine` xử lý, `src/os` phần riêng của hệ điều hành. Còn khác quy tắc ở vài chỗ: vẽ bằng Direct2D của Windows, chỉ có tiếng Việt, mới chạy Windows, chưa tự cập nhật. Khung mẫu trong `rust-goc/manh/` đã theo đủ quy tắc mới: tự vẽ trên CPU, exe 0,6 MB, RAM riêng 4 MB, mở trong khoảng 95 ms.
 
 ## Cài
 
@@ -57,7 +57,7 @@ Copy-Item -Recurse -Force app-skill\rust-goc "$HOME\.claude\skills\"
 
 ## Dùng
 
-Trong Claude Code gõ `/rust-goc` rồi nói app cần làm gì.
+Trong Claude Code gõ `/rust-goc` rồi nói app cần làm gì. Có app cũ muốn viết lại thì chỉ thư mục của app đó; các bước ở [viet-lai.md](rust-goc/tham-khao/viet-lai.md).
 
 Người dùng app chỉ cần mở file cài, không phải tải công cụ gì.
 

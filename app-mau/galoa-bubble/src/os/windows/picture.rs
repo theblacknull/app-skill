@@ -1,10 +1,11 @@
 //! Ảnh thu nhỏ của tệp gửi kèm, và ảnh dán từ bộ nhớ tạm. Dùng GDI+ có sẵn trong Windows.
-use crate::{os::wake, photo::Pic, win::*};
-use std::{collections::HashMap, ptr::null_mut, sync::{mpsc::{channel, Receiver, Sender}, OnceLock}};
+use super::api::*;
+use crate::engine::photo::Pic;
+use std::{ptr::null_mut, sync::OnceLock};
 
 fn ready() { static ON: OnceLock<()> = OnceLock::new(); ON.get_or_init(|| unsafe { let mut t = 0; GdiplusStartup(&mut t, &[1, 0, 0], null_mut()); }); }
 /// Cắt ảnh thành ô vuông `n` điểm ở giữa, bo góc `rad`.
-fn make(f: &str, n: u32, rad: f32) -> Option<Pic> {
+pub fn picture(f: &str, n: u32, rad: f32) -> Option<Pic> {
     ready();
     let mut px = vec![0u32; (n * n) as usize];
     unsafe {
@@ -51,24 +52,6 @@ pub fn paste(owner: H, to: &std::path::Path) -> bool {
         ok
     }
 }
-type Key = (String, u32);
-/// Các ảnh đã thu nhỏ; ảnh mới được đọc ở luồng riêng nên khung không khựng.
-pub struct Thumbs { got: HashMap<Key, Option<Pic>>, tx: Sender<(Key, Option<Pic>)>, rx: Receiver<(Key, Option<Pic>)> }
-impl Thumbs {
-    pub fn new() -> Thumbs { let (tx, rx) = channel(); Thumbs { got: HashMap::new(), tx, rx } }
-    pub fn clear(&mut self) { self.got.clear() }
-    pub fn get(&mut self, f: &str, n: u32, rad: f32) -> Option<&Pic> {
-        while let Ok((k, p)) = self.rx.try_recv() { self.got.insert(k, p); }
-        let k = (f.to_string(), n);
-        if !self.got.contains_key(&k) {
-            self.got.insert(k.clone(), None);
-            let (tx, k) = (self.tx.clone(), k.clone());
-            std::thread::spawn(move || { let p = make(&k.0, k.1, rad); let _ = tx.send((k, p)); wake() });
-        }
-        self.got.get(&k)?.as_ref()
-    }
-}
-
 #[cfg(test)]
 mod tests { use super::*;
     #[test] fn crops_the_middle() {
@@ -78,8 +61,8 @@ mod tests { use super::*;
         for x in [78u32, 0, 54, 40, 4, 2, 24 << 16 | 1, 0, 24, 0, 0, 0, 0] { b.extend(x.to_le_bytes()) }
         for _ in 0..2 { b.extend([255, 0, 0, 0, 0, 255, 0, 0, 255, 255, 0, 0]) }
         std::fs::write(&f, b).unwrap();
-        let p = make(f.to_str().unwrap(), 20, 6.0).unwrap();
-        assert_eq!((p.px[0] >> 24, p.px[10 * 20 + 10], make("khong-co.png", 8, 1.0).is_none()), (0, 0xffff0000, true));
+        let p = picture(f.to_str().unwrap(), 20, 6.0).unwrap();
+        assert_eq!((p.px[0] >> 24, p.px[10 * 20 + 10], picture("khong-co.png", 8, 1.0).is_none()), (0, 0xffff0000, true));
         std::fs::remove_file(f).unwrap();
     }
 }

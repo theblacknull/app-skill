@@ -169,7 +169,9 @@ mod tests { use super::*;
         let mut o = b"BM".to_vec();
         for v in [54 + w * h * 4, 0, 54, 40, *w, -h, 0x20_0001, 0, 0, 0, 0, 0, 0] { o.extend(v.to_le_bytes()) }
         for p in px { o.extend(p.to_le_bytes()) }
-        std::fs::write(format!("{}/target/{name}.bmp", env!("CARGO_MANIFEST_DIR")), o).unwrap();
+        let d = concat!(env!("CARGO_MANIFEST_DIR"), "/target");
+        std::fs::create_dir_all(d).unwrap();
+        std::fs::write(format!("{d}/{name}.bmp"), o).unwrap();
     }
     /// Vẽ mọi màn hình ra `target/*.bmp`: sáng, tối, bốn thứ tiếng, hai tỉ lệ. Mở ra xem trước khi giao.
     #[test] fn draws_every_screen() {

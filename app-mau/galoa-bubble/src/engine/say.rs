@@ -1,7 +1,8 @@
 //! Đọc thành tiếng cho live chat: tải mô hình, cắt câu trả lời thành câu, đổi ra tiếng (`phone.rs`, `tts.rs`) rồi phát ra loa.
 //! Mô hình VieNeu-TTS v3 Turbo (188 MB) tải một lần; chạy ngay trên máy, tắt live là trả lại bộ nhớ.
-use crate::{config::dir, ear::{download, gunzip, sha256}, phone::{finish, longest, Phones}, tts::{fade, tokenizer, Pick, Tts, RATE}, win::*};
-use std::{fs, path::PathBuf, ptr::null_mut, sync::{atomic::{AtomicBool, AtomicU32, Ordering::SeqCst}, mpsc::{channel, Receiver, Sender}, Arc, Mutex, OnceLock}, thread::sleep, time::Duration};
+use super::{config::dir, ear::{download, gunzip}, phone::{finish, longest, Phones}, tts::{fade, tokenizer, Pick, Tts, RATE}};
+use crate::os::{self, sha256};
+use std::{fs, path::PathBuf, sync::{atomic::{AtomicBool, AtomicU32, Ordering::SeqCst}, mpsc::{channel, Receiver, Sender}, Arc, Mutex, OnceLock}, thread::sleep, time::Duration};
 
 /// Bản mô hình cố định: cỡ và SHA-256.
 /// Kho plugin giữ mô hình thành hai phần vì GitHub giới hạn 100 MB mỗi tệp.
@@ -15,7 +16,7 @@ fn model() -> PathBuf { home().join("vieneu-v3-turbo-q8_0.gguf") }
 /// Giọng mẫu đi kèm: tên, nam hay nữ và vùng miền, 192 số tả chất giọng, mã của một câu mẫu.
 pub struct Who { pub name: String, pub kind: String, pub who: Vec<f32>, pub codes: Vec<u16> }
 pub fn voices() -> Vec<Who> {
-    let b = gunzip(include_bytes!("../assets/giong.gz")).unwrap_or_default();
+    let b = gunzip(include_bytes!("../../assets/giong.gz")).unwrap_or_default();
     let (mut o, mut p) = (vec![], 0);
     while p + 3 <= b.len() {
         let (l, n) = (b[p] as usize, u16::from_le_bytes([b[p + 1], b[p + 2]]) as usize * 32);
@@ -81,45 +82,24 @@ fn cut(l: &str, first: bool) -> Option<(usize, f32)> {
 }
 
 // ---- Loa ----
-const SIZE: u32 = std::mem::size_of::<WAVEHDR>() as u32;
-/// Loa mặc định, 48 kHz một kênh; các đoạn phát nối nhau.
-/// `lines` là các câu đã đưa ra loa và chỗ bắt đầu; `done`, `total` là số mẫu đã phát và đã đưa.
-struct Speaker { h: H, on: std::collections::VecDeque<(Box<WAVEHDR>, Vec<i16>)>, lines: Vec<(usize, String)>, done: usize, total: usize }
-unsafe impl Send for Speaker {}
+/// Các đoạn phát nối nhau. `lines` là các câu đã đưa ra loa và chỗ bắt đầu; `total` là số mẫu đã đưa.
+struct Speaker { out: os::Speaker, lines: Vec<(usize, String)>, total: usize }
 impl Speaker {
-    fn open() -> Option<Speaker> {
-        let (f, mut h) = (WAVEFORMAT { tag: 1, ch: 1, rate: RATE as u32, bytes: RATE as u32 * 2, align: 2, bits: 16, more: 0 }, null_mut());
-        (unsafe { waveOutOpen(&mut h, u32::MAX, &f, 0, 0, 0) } == 0).then_some(Speaker { h, on: Default::default(), lines: vec![], done: 0, total: 0 })
-    }
-    fn play(&mut self, x: &[f32]) {
-        self.sweep();
-        if x.is_empty() { return }
-        let mut d: Vec<i16> = x.iter().map(|v| (v.clamp(-1.0, 1.0) * 32767.0) as i16).collect();
-        let mut w = Box::new(WAVEHDR { data: d.as_mut_ptr(), len: d.len() as u32 * 2, got: 0, user: 0, flags: 0, loops: 0, next: null_mut(), res: 0 });
-        unsafe { waveOutPrepareHeader(self.h, &mut *w, SIZE); if waveOutWrite(self.h, &mut *w, SIZE) != 0 { waveOutUnprepareHeader(self.h, &mut *w, SIZE); return } }
-        self.total += d.len();
-        self.on.push_back((w, d));
-    }
-    /// Bỏ các đoạn đã phát; trả về còn đoạn nào không.
-    fn sweep(&mut self) -> bool {
-        while let Some((w, _)) = self.on.front_mut() {
-            unsafe { if std::ptr::read_volatile(&w.flags) & 1 == 0 { return true } waveOutUnprepareHeader(self.h, &mut **w, SIZE); }
-            if let Some((_, d)) = self.on.pop_front() { self.done += d.len() }
-        }
-        false
-    }
+    fn open() -> Option<Speaker> { Some(Speaker { out: os::Speaker::open(RATE as u32)?, lines: vec![], total: 0 }) }
+    fn play(&mut self, x: &[f32]) { if !x.is_empty() && self.out.play(x) { self.total += x.len() } }
+    /// Còn đang phát không.
+    fn sweep(&mut self) -> bool { self.out.busy() }
     /// Im ngay; trả về các câu người nghe đã kịp nghe. Mới phát chưa tới một giây thì coi như chưa nghe.
     fn hush(&mut self) -> String {
-        self.sweep();
-        let heard = if self.done < RATE { String::new() } else { self.lines.iter().take_while(|l| l.0 < self.done).map(|l| &*l.1).collect::<Vec<_>>().join("\n") };
-        unsafe { waveOutReset(self.h); waveOutRestart(self.h); }
-        self.sweep();
+        let done = self.out.done();
+        let heard = if done < RATE { String::new() } else { self.lines.iter().take_while(|l| l.0 < done).map(|l| &*l.1).collect::<Vec<_>>().join("\n") };
+        self.out.stop();
         self.fresh();
         heard
     }
-    fn fresh(&mut self) { self.lines.clear(); (self.done, self.total) = (0, 0) }
+    fn fresh(&mut self) { self.lines.clear(); self.total = 0; self.out.reset() }
 }
-impl Drop for Speaker { fn drop(&mut self) { self.hush(); unsafe { waveOutClose(self.h); } } }
+impl Drop for Speaker { fn drop(&mut self) { self.hush(); } }
 /// Số mẫu lặng ở đầu (đếm theo từng 10 mili giây, dưới -45 dB).
 fn still<'a>(x: impl Iterator<Item = &'a [f32]>) -> usize { x.take_while(|c| c.iter().map(|v| v * v).sum::<f32>() / c.len() as f32 <= 3.2e-5).map(<[f32]>::len).sum() }
 
@@ -153,7 +133,7 @@ impl Mouth {
         o.as_mut().map(Speaker::hush).unwrap_or_default()
     }
     /// Dừng giữa chừng, hoặc nói tiếp từ đúng chỗ đó.
-    pub fn pause(&self, on: bool) { if let Some(o) = &*self.out.lock().unwrap() { unsafe { if on { waveOutPause(o.h) } else { waveOutRestart(o.h) }; } } }
+    pub fn pause(&self, on: bool) { if let Some(o) = &*self.out.lock().unwrap() { o.out.pause(on) } }
     pub fn talking(&self) -> bool { self.busy.load(SeqCst) }
 }
 fn fetch(stop: &AtomicBool, say: &dyn Fn(Said)) -> Result<(), String> {
@@ -175,18 +155,18 @@ fn fetch(stop: &AtomicBool, say: &dyn Fn(Said)) -> Result<(), String> {
 }
 /// Tải sẵn phần nghe và phần đọc khi bật live chat.
 pub fn prepare(stop: &AtomicBool, say: &dyn Fn(u32)) -> Result<(), String> {
-    crate::ear::fetch(stop, &|h| if let crate::ear::Heard::Loading(p) = h { say(p / 5) })?;
+    super::ear::fetch(stop, &|h| if let super::ear::Heard::Loading(p) = h { say(p / 5) })?;
     if stop.load(SeqCst) { return Ok(()) }
     fetch(stop, &|s| if let Said::Loading(p) = s { say(20 + p * 4 / 5) })
 }
-pub fn ready() -> bool { model().is_file() && crate::ear::ready() }
+pub fn ready() -> bool { model().is_file() && super::ear::ready() }
 fn work(voice: usize, orders: &Receiver<Order>, turn: &AtomicU32, busy: &AtomicBool, out: &Out, say: &dyn Fn(Said)) -> Result<(), String> {
     let bad = |_| { let _ = fs::remove_file(model()); "Tệp giọng đọc bị hỏng. Bấm nút live để tải lại.".to_string() };
     let phones = Phones::load(&tokenizer(&model()).map_err(bad)?)?;
     let tts = Tts::load(&model()).map_err(bad)?;
     let v = &voices()[voice];
     let v = tts.voice(&v.who, &v.codes);
-    *out.lock().unwrap() = Some(Speaker::open().ok_or("Không mở được loa. Xem lại loa trong Settings của Windows.")?);
+    *out.lock().unwrap() = Some(Speaker::open().ok_or("Không mở được loa. Xem lại loa trong cài đặt của máy.")?);
     // Giữ khoá khi phát, để câu đã bị ngắt không lọt ra loa.
     let with = |at: u32, f: &mut dyn FnMut(&mut Speaker) -> bool| { let mut o = out.lock().unwrap(); turn.load(SeqCst) == at && o.as_mut().is_some_and(f) };
     say(Said::Ready);
@@ -205,7 +185,7 @@ fn work(voice: usize, orders: &Receiver<Order>, turn: &AtomicU32, busy: &AtomicB
     Ok(())
 }
 /// Đọc một câu, thêm khoảng nghỉ cho đủ `gap` giây kể cả phần lặng sẵn có ở hai đầu.
-fn read(phones: &Phones, tts: &Tts, v: &crate::tts::Voice, text: &str, gap: f32, tail: &mut usize, mut play: impl FnMut(&[f32]) -> bool) {
+fn read(phones: &Phones, tts: &Tts, v: &super::tts::Voice, text: &str, gap: f32, tail: &mut usize, mut play: impl FnMut(&[f32]) -> bool) {
     let mut w = phones.words(text);
     if w.is_empty() { return }
     finish(&mut w);

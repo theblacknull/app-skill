@@ -1,5 +1,5 @@
 //! Exe này cũng là bộ cài: mở ở bất kỳ đâu thì tự chép vào máy, tạo lối tắt rồi chạy. Chỉ cho người dùng này, không cần quyền quản trị.
-use crate::{paint::{f, free}, win::*};
+use super::{api::*, paint::{f, free}};
 use std::{env, ffi::c_void, fs, os::windows::process::CommandExt, path::{Path, PathBuf}, process::Command, ptr::null_mut, thread::sleep, time::Duration};
 
 const NAME: &str = "Galoa Bubble";
@@ -115,9 +115,9 @@ fn uninstall(d: &Path) -> Result<(), String> {
     close();
     for l in links() { let _ = fs::remove_file(l); }
     if let Some(h) = command().filter(|h| ours(h)) { let _ = Command::new(&h).args(["gateway", "uninstall"]).creation_flags(0x0800_0000).status(); let _ = fs::remove_file(&h); for x in OLD { let _ = fs::remove_file(h.with_extension(x)); } }
-    let _ = fs::remove_dir_all(crate::ear::home());
-    let _ = fs::remove_dir_all(crate::say::home());
-    let _ = fs::remove_dir_all(crate::photo::base());
+    let _ = fs::remove_dir_all(crate::engine::ear::home());
+    let _ = fs::remove_dir_all(crate::engine::say::home());
+    let _ = fs::remove_dir_all(crate::engine::photo::base());
     unsafe { RegDeleteTreeW(HKCU, wide(KEY).as_ptr()); }
     // Exe đang chạy không tự xoá được nên nhờ cmd; chỉ xoá đúng tệp của mình.
     let d = d.display();

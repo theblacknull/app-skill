@@ -20,7 +20,6 @@ pub type P = *const u16;
     pub fn SystemTimeToFileTime(s: *const SYSTEMTIME, f: *mut u64) -> i32;
     pub fn FileTimeToSystemTime(f: *const u64, s: *mut SYSTEMTIME) -> i32;
     pub fn SystemTimeToTzSpecificLocalTime(tz: H, u: *const SYSTEMTIME, l: *mut SYSTEMTIME) -> i32;
-    pub fn TzSpecificLocalTimeToSystemTime(tz: H, l: *const SYSTEMTIME, u: *mut SYSTEMTIME) -> i32;
     pub fn GetOEMCP() -> u32;
     pub fn MultiByteToWideChar(cp: u32, f: u32, s: *const u8, n: i32, o: *mut u16, on: i32) -> i32;
     pub fn GetStdHandle(n: u32) -> H;

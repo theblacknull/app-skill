@@ -3,7 +3,7 @@ use crate::{json::{parse, V}, util::*};
 use std::{fs, io::Write, path::PathBuf, sync::Mutex};
 
 /// Gốc dữ liệu chung; đổi bằng biến HERMES_HOME.
-pub fn root() -> PathBuf { std::env::var_os("HERMES_HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(std::env::var_os("APPDATA").unwrap_or_default()).join("galoa-bubble\\hermes")) }
+pub fn root() -> PathBuf { std::env::var_os("HERMES_HOME").map(PathBuf::from).unwrap_or_else(|| crate::os::data_dir().join("galoa-bubble").join("hermes")) }
 pub fn profile() -> String { std::env::var("HERMES_PROFILE").ok().filter(|p| good(p)).unwrap_or_else(|| "default".into()) }
 /// Tên an toàn để làm tên thư mục.
 pub fn good(n: &str) -> bool { !n.is_empty() && n.len() <= 64 && n.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-' || c == b'_') }

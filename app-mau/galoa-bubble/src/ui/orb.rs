@@ -1,6 +1,7 @@
 //! Quả cầu và sóng âm. Quả cầu tính màu từng điểm ảnh theo công thức của Galoa: cầu kính tối, bốn vệt sáng xoay bên trong,
 //! bóng sáng phía trên và bóng tối phía dưới.
-use crate::paint::*;
+use super::geom::*;
+use crate::os::Gfx;
 use std::f32::consts::TAU;
 
 #[derive(Clone, Copy, PartialEq)] pub enum Phase { Idle, Working, Speaking }
