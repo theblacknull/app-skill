@@ -1,6 +1,6 @@
 # Kinh nghiệm đã trả giá
 
-Phần vẽ nằm ở `ve.md`. Mục lục: Win32 và COM · Cửa sổ và ô nhập · Mạng · Tiến trình con · Cài đặt · Tính nặng và mô hình · Gọi AI · Trò chuyện bằng giọng nói
+Phần vẽ nằm ở `ve.md`. Mục lục: Win32 và COM · Cửa sổ và ô nhập · Mạng · Tiến trình con · Cài đặt · Tính nặng và mô hình · Gọi AI · Trò chuyện bằng giọng nói · macOS và Linux
 
 ## Win32 và COM
 - Khai báo tay: kiểu `#[repr(C)]`, hàm trong `#[link(name = "...")] extern "system"`. Tra chữ ký ở tài liệu Microsoft, kiểm số byte của struct bằng `size_of` khi API đòi trường `cb`/`dwSize`.
@@ -56,3 +56,14 @@ Luồng: micro có khử vọng → nhận giọng → AI → đọc → loa.
 - Bị ngắt lời thì dừng đọc ngay, chỉ giữ trong lịch sử phần đã nghe được.
 - Tiếng ồn không thành chữ thì đọc tiếp, loa chỉ được dừng tối đa 1 giây.
 - Đọc câu đầu ngay khi có, không đợi cả bài.
+
+## macOS và Linux
+
+- Mọi việc về cửa sổ trên macOS phải ở luồng chính. Luồng khác và tín hiệu hệ điều hành chỉ ghi vào một ống, vòng lặp chính đọc ra.
+- Máy Mac Intel trả khung chữ nhật qua `objc_msgSend_stret`, chip Apple thì không.
+- macOS dịch phím thành lệnh soạn thảo (`doCommandBySelector:`): làm theo lệnh, không tự đoán phím.
+- Vị trí macOS tính từ dưới lên, theo điểm chứ không theo điểm ảnh.
+- X11 trả "32 bit" thành mảng `c_long` 64 bit. Đọc sự kiện theo đúng vị trí byte trong Xlib.h.
+- Dán chữ trên X11 đến sau, ở một sự kiện khác. Kéo cửa sổ thì nhờ trình quản lý cửa sổ (`_NET_WM_MOVERESIZE`).
+- Một bản chạy: khoá tệp bằng `flock`, tắt đột ngột cũng tự nhả. Thay file đang chạy bằng đổi tên đè lên, không ghi thẳng.
+- `curl` nhận cấu hình qua ống vào, nên khoá API không lộ trong danh sách tiến trình.

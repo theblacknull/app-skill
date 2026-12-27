@@ -1,6 +1,6 @@
 //! Các màn hình. `home` là chỗ của app; trang cài đặt giữ nguyên, chỉ thêm phần riêng của app lên đầu.
-use super::{canvas::*, font::{Fonts, Lay}, geom::*, kit::*, lang::{self, t}, os::Edit};
-use crate::{engine::{json::V, Cmd, Event}, NAME};
+use super::{canvas::*, font::{Fonts, Lay}, geom::*, kit::*, lang::{self, t}};
+use crate::{engine::{json::V, Cmd, Event}, os::Edit, NAME};
 use std::{sync::mpsc::{Receiver, Sender}, time::Instant};
 
 pub const W: f32 = 380.0;

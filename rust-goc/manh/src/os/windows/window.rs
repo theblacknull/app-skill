@@ -1,6 +1,6 @@
 //! Phần Windows: cửa sổ trong suốt tự vẽ, chuột, phím, ô nhập. Đưa ảnh App vẽ lên màn hình và chuyển thao tác vào App.
-use super::{app::{Act, App, M}, lang};
-use crate::{engine::json::V, win::*};
+use super::api::*;
+use crate::{engine::json::V, ui::{app::{Act, App, M}, lang}};
 use std::{cell::{Cell, RefCell}, ptr::{null, null_mut}, sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, AtomicUsize, Ordering::SeqCst}};
 
 static WND: AtomicUsize = AtomicUsize::new(0);

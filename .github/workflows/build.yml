@@ -1,17 +1,18 @@
-# Kiểm khung mẫu trong skill: build, test, cài thử, gỡ thử; và cách build bằng Rust GNU.
+# Build và thử khung mẫu trên cả ba hệ mỗi khi nó đổi.
 name: Build
 on:
   push:
+    paths: ["rust-goc/manh/**", ".github/workflows/**"]
   workflow_dispatch:
 permissions:
   contents: read
+defaults:
+  run:
+    working-directory: rust-goc/manh
 jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: rust-goc/manh
     steps:
       - uses: actions/checkout@v7
       - name: Test
@@ -23,7 +24,6 @@ jobs:
           $p = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0]
           Copy-Item "target/release/$($p.name).exe" "$($p.name)-Setup.exe"
           "APP=$($p.name)" >> $env:GITHUB_ENV
-          "VERSION=$($p.version)" >> $env:GITHUB_ENV
       # Máy này chưa từng có app nên là phép thử cài đặt thật.
       - name: Cài thử, gỡ thử
         run: |
@@ -43,17 +43,58 @@ jobs:
           name: ${{ env.APP }}-Setup
           path: rust-goc/manh/${{ env.APP }}-Setup.exe
           if-no-files-found: error
-  gnu:
-    runs-on: windows-latest
+
+  linux:
+    # Bản Ubuntu cũ để file chạy được trên nhiều bản Linux hơn.
+    runs-on: ubuntu-22.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - name: Rust GNU, giấu MinGW có sẵn để giống máy chưa cài gì
-        working-directory: rust-goc/manh
+      - run: cargo test
+      - name: Build
         run: |
-          rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
-          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -notmatch 'mingw|msys|strawberry|\\Git\\' }) -join ';'
-          if (Get-Command gcc -ErrorAction SilentlyContinue) { throw 'Vẫn còn gcc' }
-          cargo +stable-x86_64-pc-windows-gnu test
-          if ($LASTEXITCODE) { exit 1 }
-          cargo +stable-x86_64-pc-windows-gnu build --release
+          cargo build --release
+          APP=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].name')
+          echo "APP=$APP" >> "$GITHUB_ENV"
+          target/release/$APP --pack goi
+          tar -C goi -czf "$APP-linux.tar.gz" "$APP"
+      - name: Cài thử, gỡ thử
+        run: |
+          mkdir thu && tar -C thu -xf "$APP-linux.tar.gz"
+          export EXE="$HOME/.local/share/$APP/$APP"
+          xvfb-run -a bash -ec 'thu/$APP; sleep 3; test "$(pgrep -xc "${APP:0:15}")" = 1; "$EXE" --uninstall --yes; sleep 1; test ! -e "$EXE"'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.APP }}-linux
+          path: rust-goc/manh/${{ env.APP }}-linux.tar.gz
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo test
+      - name: Build cho cả chip Apple và Intel
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          export MACOSX_DEPLOYMENT_TARGET=11.0
+          cargo build --release --target aarch64-apple-darwin --target x86_64-apple-darwin
+          APP=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].name')
+          echo "APP=$APP" >> "$GITHUB_ENV"
+          lipo -create target/*-apple-darwin/release/$APP -output "$APP"
+          "./$APP" --pack goi
+          codesign --force -s - goi/*.app
+          ditto -c -k --keepParent goi/*.app "$APP-macos.zip"
+      - name: Cài thử, gỡ thử
+        run: |
+          mkdir thu && tar -C thu -xf "$APP-macos.zip"
+          thu/*.app/Contents/MacOS/$APP; sleep 5
+          EXE=$(ls "$HOME"/Applications/*.app/Contents/MacOS/$APP)
+          test "$(pgrep -x "$APP" | wc -l | tr -d ' ')" = 1
+          "$EXE" --uninstall --yes; sleep 2; test ! -e "$EXE"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.APP }}-macos
+          path: rust-goc/manh/${{ env.APP }}-macos.zip
+          if-no-files-found: error

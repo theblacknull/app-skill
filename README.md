@@ -1,10 +1,11 @@
 # app-skill
 
-Skill cho Claude Code: làm app Windows hoàn toàn bằng Rust, không thư viện ngoài, tối giản theo nguyên lý gốc.
+Skill cho Claude Code: làm app Windows, macOS, Linux hoàn toàn bằng Rust từ một bộ mã, không thư viện ngoài, tối giản theo nguyên lý gốc.
 
 App làm theo skill có:
 - Giao diện tự vẽ bằng Rust trên CPU, Dark và Light, 4 ngôn ngữ Anh, Trung, Nga, Việt
-- Một file exe bấm là cài, tự đè bản cũ, tự cập nhật qua GitHub, gỡ sạch
+- Viết trên Windows, macOS và Linux dùng lại nguyên mã giao diện và xử lý
+- Mỗi hệ một file mở là cài, tự đè bản cũ, tự cập nhật qua GitHub, gỡ sạch
 - Bộ test chung: tốc độ, RAM, CPU, rò bộ nhớ, dữ liệu hỏng
 
 ## App mẫu: Galoa Bubble
@@ -44,7 +45,7 @@ Quả cầu nổi trên màn hình, bấm để chat với AI, nói chuyện tr�
 
 Tải [GaloaBubble-Setup.exe](app-mau/galoa-bubble/GaloaBubble-Setup.exe), mở lên là cài. File chưa ký số nên Windows có thể hiện cảnh báo SmartScreen. Hai mô hình giọng nói tự tải khi bật lần đầu. Mã nguồn: [app-mau/galoa-bubble](app-mau/galoa-bubble), nguồn mô hình và dữ liệu: [GHI-CONG.md](app-mau/galoa-bubble/GHI-CONG.md).
 
-App này làm trước khi skill hoàn thiện, nên còn vài chỗ khác quy tắc hiện tại: vẽ bằng Direct2D của Windows, chỉ có tiếng Việt, chưa tự cập nhật. Khung mẫu trong `rust-goc/manh/` đã theo đủ quy tắc mới: tự vẽ trên CPU, exe 0,6 MB, RAM riêng 4 MB, mở trong khoảng 95 ms.
+App này làm trước khi skill hoàn thiện, nên còn vài chỗ khác quy tắc hiện tại: vẽ bằng Direct2D của Windows, chỉ có tiếng Việt, chỉ chạy Windows, chưa tự cập nhật. Khung mẫu trong `rust-goc/manh/` đã theo đủ quy tắc mới: tự vẽ trên CPU, exe 0,6 MB, RAM riêng 4 MB, mở trong khoảng 95 ms.
 
 ## Cài
 
@@ -58,13 +59,21 @@ Copy-Item -Recurse -Force app-skill\rust-goc "$HOME\.claude\skills\"
 
 Trong Claude Code gõ `/rust-goc` rồi nói app cần làm gì.
 
-Người dùng app chỉ cần mở file exe (Windows 10 trở lên, 64-bit), không phải cài gì thêm.
+Người dùng app chỉ cần mở file cài, không phải tải công cụ gì.
+
+| Hệ | Yêu cầu | Đã thử |
+|---|---|---|
+| Windows | 10 trở lên, 64-bit | Bộ test đầy đủ trên máy thật |
+| Linux | 64-bit, X11 hoặc XWayland, `curl` | Test, cài, gõ, gỡ trong máy ảo; chưa thử bộ gõ tiếng Việt |
+| macOS | 11 trở lên, chip Apple hoặc Intel | Test, cài và gỡ tự động trên GitHub; chưa có người dùng thử |
+
+macOS chặn app chưa ký ở lần mở đầu, cách cho phép có trong `build.md`.
 
 ## Build app
 
 | Cách | Phải tải về máy | Dùng khi |
 |---|---|---|
-| **1. GitHub tự build** | không gì cả | Mặc định: đẩy mã lên, tải file exe về |
+| **1. GitHub tự build** | không gì cả | Mặc định: đẩy mã lên, tải về file cài cho cả ba hệ |
 | **2. Microsoft (MSVC)** | vài GB | Máy đã có Visual Studio Build Tools, build trong vài giây |
 | **3. Rust GNU** | khoảng 150 MB | Viết và thử trên máy, không cần Visual Studio |
 

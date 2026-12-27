@@ -10,6 +10,8 @@ cargo test --release --test app -- --ignored --nocapture
 
 Lệnh đầu chạy sau mỗi lần sửa. Hai lệnh sau chạy trước khi giao. Lệnh cuối mở cửa sổ thật khoảng 10 giây, dùng dữ liệu tạm, và từ chối chạy khi app đang mở. Xong thì xoá `target/`.
 
+`tests/app.rs` chỉ chạy trên Windows. macOS và Linux có `cargo test` và bài cài thử, gỡ thử trên GitHub.
+
 ## Bài chung
 
 | Bài | Kiểm gì | Mức mặc định | Ở đâu |

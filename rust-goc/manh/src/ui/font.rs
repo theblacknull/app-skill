@@ -1,10 +1,8 @@
 //! Đọc phông TTF/TTC, biến nét chữ thành khuôn độ phủ và dàn dòng. Phông lấy của máy, ánh xạ vào bộ nhớ nên gần như không tốn RAM.
 use super::geom::*;
-use crate::win;
+use crate::os;
 use std::collections::HashMap;
 
-/// Tìm chữ theo thứ tự này; tệp sau chỉ mở khi tệp trước thiếu chữ. Hàng đầu chữ thường, hàng sau chữ đậm.
-const FILES: [[&str; 4]; 2] = [["segoeui.ttf", "msyh.ttc", "seguisym.ttf", "seguiemj.ttf"], ["seguisb.ttf", "msyhbd.ttc", "seguisym.ttf", "seguiemj.ttf"]];
 const MOST: usize = 3000; // số khuôn chữ giữ lại
 type Pt = (f32, f32);
 
@@ -144,7 +142,10 @@ pub struct Lay { pub lines: Vec<Line>, pub w: f32, pub h: f32, pub up: f32, pub 
 #[derive(Default)]
 pub struct Fonts { faces: [Option<Option<Face>>; 8], bits: HashMap<(u8, u16, u16, u8), Bit>, icons: HashMap<(&'static str, i32), Vec<u8>> }
 impl Fonts {
-    fn face(&mut self, i: usize) -> Option<&Face> { self.faces[i].get_or_insert_with(|| win::map_file(&std::path::PathBuf::from(std::env::var_os("SystemRoot").unwrap_or("C:\\Windows".into())).join("Fonts").join(FILES[i / 4][i % 4])).and_then(Face::new)).as_ref() }
+    /// Phông chữ chính, chữ Trung, ký hiệu, emoji (0 tới 3, chữ đậm 4 tới 7). Phông sau chỉ mở khi phông trước thiếu chữ.
+    fn face(&mut self, i: usize) -> Option<&Face> { self.faces[i].get_or_insert_with(|| os::font_files(i >= 4, i % 4).iter().find_map(|p| os::map_file(p).and_then(Face::new))).as_ref() }
+    /// Bề rộng một chữ thường khi đặt trong dòng.
+    pub fn wide(&mut self, c: char, size: f32) -> f32 { let c = if c == '\t' { ' ' } else { c }; if skip(c) { 0.0 } else { self.pick(c, 0).wide * size } }
     fn pick(&mut self, c: char, bold: usize) -> Glyph {
         for i in bold * 4..bold * 4 + 4 { if let Some((id, w)) = self.face(i).and_then(|f| { let id = f.find(c)?; Some((id, f.advance(id))) }) { return Glyph { face: i as u8, id, x: 0.0, wide: w } } }
         Glyph { face: (bold * 4) as u8, id: 0, x: 0.0, wide: self.face(bold * 4).map_or(0.5, |f| f.advance(0)) }
@@ -160,7 +161,7 @@ impl Fonts {
             let (mut g, mut x, mut good): (Vec<(char, Glyph)>, f32, usize) = (vec![], 0.0, 0);
             for c in p.chars() {
                 let c = if c == '\t' { ' ' } else { c };
-                if c.is_control() || matches!(c, '\u{200b}'..='\u{200f}' | '\u{fe0f}') { continue }
+                if skip(c) { continue }
                 let mut n = self.pick(c, bold);
                 n.wide *= size;
                 let prev = g.last().map(|q| q.0);
@@ -236,6 +237,7 @@ impl Fonts {
         })
     }
 }
+fn skip(c: char) -> bool { c.is_control() || matches!(c, '\u{200b}'..='\u{200f}' | '\u{fe0f}') }
 fn han(c: char) -> bool { matches!(c as u32, 0x2e80..=0x9fff | 0xac00..=0xd7af | 0xf900..=0xfaff | 0xff00..=0xff60 | 0x20000..=0x3ffff) }
 
 #[cfg(test)]

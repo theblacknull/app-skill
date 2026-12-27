@@ -52,7 +52,6 @@ pub type WndProc = unsafe extern "system" fn(H, u32, usize, isize) -> isize;
 #[link(name = "advapi32")] extern "system" { pub fn RegSetKeyValueW(k: isize, s: P, n: P, t: u32, d: *const c_void, l: u32) -> i32; pub fn RegGetValueW(k: isize, s: P, n: P, f: u32, t: *mut u32, d: H, l: *mut u32) -> i32; pub fn RegDeleteTreeW(k: isize, s: P) -> i32; }
 #[link(name = "ole32")] extern "system" { pub fn CoInitializeEx(r: H, f: u32) -> i32; pub fn CoCreateInstance(c: *const GUID, o: H, ctx: u32, i: *const GUID, out: *mut H) -> i32; pub fn CoTaskMemFree(p: H); }
 
-#[link(name = "bcrypt")] extern "system" { pub fn BCryptHash(alg: usize, key: *const u8, nk: u32, p: *const u8, n: u32, out: *mut u8, no: u32) -> i32; }
 #[link(name = "crypt32")] extern "system" {
     pub fn CryptProtectData(i: *const BLOB, d: P, e: H, r: H, p: H, f: u32, o: *mut BLOB) -> i32;
     pub fn CryptUnprotectData(i: *const BLOB, d: H, e: H, r: H, p: H, f: u32, o: *mut BLOB) -> i32;
@@ -74,16 +73,3 @@ pub unsafe fn f<T: Copy>(o: H, i: usize) -> T { std::mem::transmute_copy(&*(*(o 
 pub unsafe fn free(o: H) { if !o.is_null() { f::<unsafe extern "system" fn(H) -> u32>(o, 2)(o); } }
 pub fn wide(s: impl AsRef<std::ffi::OsStr>) -> Vec<u16> { use std::os::windows::ffi::OsStrExt; s.as_ref().encode_wide().chain([0]).collect() }
 pub unsafe fn unwide(p: P) -> String { if p.is_null() { return String::new() } let mut n = 0; while *p.add(n) != 0 { n += 1 } String::from_utf16_lossy(std::slice::from_raw_parts(p, n)) }
-/// Ánh xạ cả tệp vào bộ nhớ tới khi thoát: Windows chỉ nạp phần được đọc tới và dùng chung với app khác.
-pub fn map_file(p: &std::path::Path) -> Option<&'static [u8]> {
-    use std::os::windows::io::AsRawHandle;
-    let f = std::fs::File::open(p).ok()?;
-    let n = f.metadata().ok()?.len() as usize;
-    unsafe {
-        let m = CreateFileMappingW(f.as_raw_handle() as H, std::ptr::null_mut(), 2, 0, 0, std::ptr::null());
-        if m.is_null() { return None }
-        let v = MapViewOfFile(m, 4, 0, 0, 0) as *const u8;
-        CloseHandle(m);
-        (!v.is_null()).then(|| std::slice::from_raw_parts(v, n))
-    }
-}

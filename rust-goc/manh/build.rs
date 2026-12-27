@@ -6,6 +6,8 @@ fn main() {
     println!("cargo:rerun-if-changed=src");
     no_keys("src".as_ref());
     no_keys("assets".as_ref());
+    for d in ["src/ui", "src/engine"] { one_code(d.as_ref()) }
+    if env::var("CARGO_CFG_TARGET_OS").is_ok_and(|o| o != "windows") { return }
     // Rust GNU: bản để thử, không có rc.exe nên bỏ biểu tượng và phiên bản.
     if env::var("CARGO_CFG_TARGET_ENV").is_ok_and(|e| e == "gnu") { return println!("cargo:warning=Ban GNU chi de thu, khong gui cho nguoi khac") }
     // Thiếu crt-static thì máy khác có thể báo thiếu vcruntime140.dll.
@@ -21,6 +23,15 @@ fn main() {
     println!("cargo:rustc-link-arg-bins={}", res.display());
     // DLL hệ thống chỉ nạp từ System32: tệp giả đặt cạnh bộ cài trong thư mục Tải xuống không chen vào được.
     println!("cargo:rustc-link-arg-bins=/DEPENDENTLOADFLAG:0x800");
+}
+/// Giao diện và phần xử lý dùng chung cho mọi hệ điều hành. Lỡ viết riêng cho một hệ thì không cho build, để bản Windows chạy được là bản macOS và Linux cũng build được.
+fn one_code(d: &std::path::Path) {
+    for e in fs::read_dir(d).into_iter().flatten().flatten() {
+        let p = e.path();
+        if p.is_dir() { one_code(&p); continue }
+        let s = fs::read_to_string(&p).unwrap_or_default();
+        for (i, l) in s.lines().enumerate() { for k in ["#[cfg(windows", "#[cfg(unix", "target_os", "std::os::", "extern \"", "C:\\"] { assert!(!l.contains(k), "{}:{}: `{k}` chỉ được nằm trong src/os/", p.display(), i + 1) } }
+    }
 }
 /// Khoá bí mật lọt vào mã thì không cho build: ai có exe cũng lấy ra được.
 fn no_keys(d: &std::path::Path) {

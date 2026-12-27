@@ -20,6 +20,8 @@ pub fn blend(a: u32, b: u32, t: f32) -> u32 { (0..4).fold(0, |o, i| { let (x, y)
 pub struct Canvas<'a> { px: &'a mut [u32], w: i32, h: i32, pub s: f32, clip: [i32; 4], /** Dời mọi hình vẽ sau đó, dùng khi trượt trang. */ pub at: (f32, f32), pub fonts: &'a mut Fonts }
 impl<'a> Canvas<'a> {
     pub fn new(px: &'a mut [u32], w: i32, h: i32, s: f32, fonts: &'a mut Fonts) -> Canvas<'a> { px.fill(0); assert!(px.len() == (w * h) as usize); Canvas { px, w, h, s, clip: [0, 0, w, h], at: (0.0, 0.0), fonts } }
+    /// Vẽ tiếp lên ảnh đã có.
+    #[allow(dead_code)] pub fn over(px: &'a mut [u32], w: i32, h: i32, s: f32, fonts: &'a mut Fonts) -> Canvas<'a> { Canvas { px, w, h, s, clip: [0, 0, w, h], at: (0.0, 0.0), fonts } }
     /// Sang điểm ảnh thật.
     fn real(&self, r: R) -> R { let (s, a) = (self.s, self.at); R { x: (r.x + a.0) * s, y: (r.y + a.1) * s, r: (r.r + a.0) * s, b: (r.b + a.1) * s } }
     /// Như `real`, mép tròn về điểm ảnh nguyên để cạnh thẳng luôn sắc.

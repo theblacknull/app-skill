@@ -1,5 +1,5 @@
 //! Exe này cũng là bộ cài: mở ở bất kỳ đâu thì tự chép vào máy, tạo lối tắt rồi chạy. Chỉ cho người dùng này, không cần quyền quản trị.
-use crate::win::*;
+use super::api::*;
 use std::{env, ffi::c_void, fs, os::windows::process::CommandExt, path::{Path, PathBuf}, process::Command, ptr::null_mut, thread::sleep, time::Duration};
 
 use crate::{ui::lang, ID, NAME};
@@ -110,6 +110,8 @@ fn uninstall(d: &Path) -> Result<(), String> {
     let d = d.display();
     Command::new("cmd").raw_arg(format!("/d /c ping -n 3 127.0.0.1 >nul & del /f /q \"{d}\\{ID}.exe\" \"{d}\\{ID}.old*\" & rmdir \"{d}\"")).current_dir(env::temp_dir()).creation_flags(0x0800_0000).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
+/// Chạy bản mới vừa tải về.
+pub fn open_pack(p: &Path) -> bool { Command::new(p).spawn().is_ok() }
 /// App đang chạy sẵn thì đưa cửa sổ của nó lên trước.
 fn front(h: H) { unsafe { if IsIconic(h) != 0 { ShowWindow(h, 9); } SetForegroundWindow(h); } }
 /// Mở hai lần liền nhau thì chỉ bản đầu được chạy. Khoá giữ tới khi app tắt.

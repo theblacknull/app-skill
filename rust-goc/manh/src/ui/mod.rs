@@ -5,6 +5,5 @@ pub mod font;
 pub mod geom;
 pub mod kit;
 pub mod lang;
-pub mod os;
 pub mod pen;
 pub mod theme;

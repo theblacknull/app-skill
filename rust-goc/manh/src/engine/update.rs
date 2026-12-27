@@ -1,7 +1,7 @@
 //! Tự cập nhật từ GitHub Releases. Kho lấy từ dòng `repository` trong Cargo.toml.
 //! Lúc mở app gọi `ready()` trước khi hiện cửa sổ; sau đó gọi `fetch()` ở luồng phụ. Người dùng bấm cập nhật ngay thì gọi `ready()` lần nữa.
-use crate::{engine::{json::parse, net, store}, win::*};
-use std::{fs, path::PathBuf, process::Command};
+use crate::{engine::{hash, json::parse, net, store}, os};
+use std::{fs, path::PathBuf};
 
 const HERE: &str = env!("CARGO_PKG_VERSION");
 const MOST: usize = 200 << 20;
@@ -9,7 +9,7 @@ pub struct New { pub version: String, url: String, sha: String }
 
 fn numbers(v: &str) -> Option<[u32; 3]> { let mut o = [0; 3]; let v = v.trim_start_matches('v'); if v.split('.').count() > 3 { return None } for (i, x) in v.split('.').enumerate() { o[i] = x.parse().ok()? } Some(o) }
 fn newer(a: &str, b: &str) -> bool { matches!((numbers(a), numbers(b)), (Some(a), Some(b)) if a > b) }
-fn sha(b: &[u8]) -> String { let mut o = [0u8; 32]; let ok = unsafe { BCryptHash(0x41, std::ptr::null(), 0, b.as_ptr(), b.len() as u32, o.as_mut_ptr(), 32) } == 0; if ok { o.iter().map(|x| format!("{x:02x}")).collect() } else { String::new() } }
+fn sha(b: &[u8]) -> String { hash::sha256(b).iter().map(|x| format!("{x:02x}")).collect() }
 fn trusted(u: &str) -> bool { net::url(u).is_some_and(|u| u.https && u.port == 443 && (matches!(&*u.host, "github.com" | "api.github.com") || u.host.ends_with(".githubusercontent.com"))) }
 /// Tải về bộ nhớ, tự theo chuyển hướng nhưng chỉ trong GitHub và chỉ qua https.
 fn get(u: &str, most: usize) -> Result<Vec<u8>, String> {
@@ -33,8 +33,8 @@ fn dir() -> PathBuf { store::dir().join("update") }
 pub fn fetch() -> Result<Option<String>, String> {
     let repo = env!("CARGO_PKG_REPOSITORY").trim_start_matches("https://github.com/").trim_matches('/');
     if repo.is_empty() { return Ok(None) }
-    let Some(n) = latest(repo, "-Setup.exe")?.filter(|n| newer(&n.version, HERE)) else { return Ok(None) };
-    let (exe, info) = (dir().join("Setup.exe"), store::load("update/info.json"));
+    let Some(n) = latest(repo, os::PACK)?.filter(|n| newer(&n.version, HERE)) else { return Ok(None) };
+    let (exe, info) = (dir().join(os::SETUP), store::load("update/info.json"));
     if !(info.s("sha") == n.sha && fs::read(&exe).is_ok_and(|b| sha(&b) == n.sha)) {
         store::put(&exe, &load(&n)?).map_err(|e| e.to_string())?;
         store::save("update/info.json", &crate::obj! { "version" => &n.version, "sha" => &n.sha }).map_err(|e| e.to_string())?;
@@ -43,10 +43,10 @@ pub fn fetch() -> Result<Option<String>, String> {
 }
 /// Có bản đã tải sẵn thì chạy nó và trả về true: app phải thoát ngay, bộ cài lo phần còn lại.
 pub fn ready() -> bool {
-    let (exe, info) = (dir().join("Setup.exe"), store::load("update/info.json"));
+    let (exe, info) = (dir().join(os::SETUP), store::load("update/info.json"));
     // Bỏ giấy ghi trước khi chạy: cài hỏng thì lần sau mở bản cũ như thường, không lặp mãi.
     let _ = fs::remove_file(dir().join("info.json"));
-    if newer(info.s("version"), HERE) && fs::read(&exe).is_ok_and(|b| sha(&b) == info.s("sha")) { return Command::new(&exe).spawn().is_ok() }
+    if newer(info.s("version"), HERE) && fs::read(&exe).is_ok_and(|b| sha(&b) == info.s("sha")) { return os::open_pack(&exe) }
     let _ = fs::remove_dir_all(dir());
     false
 }

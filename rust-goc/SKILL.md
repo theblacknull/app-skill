@@ -1,11 +1,11 @@
 ---
 name: rust-goc
-description: Quy tắc làm mọi app Windows hoàn toàn bằng Rust theo nguyên lý gốc - không thư viện ngoài, tự vẽ toàn bộ giao diện bằng Rust trên CPU như cách Figma làm, giao diện kiểu iPhone sáng/tối, 4 ngôn ngữ Anh Trung Nga Việt, có cài đặt và nút gỡ, đóng gói một file exe bấm là cài. Dùng khi tạo app mới, viết lại app Electron/Python/web/C++ sang Rust, bỏ thư viện khỏi dự án Rust, hoặc thêm tính năng vào app làm theo kiểu này. Từ khoá - "app rust", "rust thuần", "không thư viện ngoài", "nguyên lý gốc", "một file exe".
+description: Quy tắc làm mọi app Windows, macOS, Linux hoàn toàn bằng Rust theo nguyên lý gốc - không thư viện ngoài, tự vẽ toàn bộ giao diện bằng Rust trên CPU như cách Figma làm, giao diện kiểu iPhone sáng/tối, 4 ngôn ngữ Anh Trung Nga Việt, có cài đặt và nút gỡ, mỗi hệ đóng gói một file mở là cài. Dùng khi tạo app mới, viết lại app Electron/Python/web/C++ sang Rust, bỏ thư viện khỏi dự án Rust, hoặc thêm tính năng vào app làm theo kiểu này. Từ khoá - "app rust", "rust thuần", "không thư viện ngoài", "nguyên lý gốc", "một file exe".
 ---
 
 # Làm app bằng Rust theo nguyên lý gốc
 
-Áp dụng cho mọi app. Tính năng thay đổi theo app, các quy tắc dưới đây thì không. Người dùng nói khác ở chỗ nào thì theo người dùng ở chỗ đó.
+Áp dụng cho mọi app trên Windows, macOS và Linux, dùng chung một bộ mã. Tính năng thay đổi theo app, các quy tắc dưới đây thì không. Người dùng nói khác ở chỗ nào thì theo người dùng ở chỗ đó.
 
 ## Triết lý: tối giản theo nguyên lý gốc
 
@@ -19,7 +19,7 @@ Mỗi màn hình có một việc chính. Tự chọn mặc định tốt thay v
 ## 1. Chỉ Rust
 
 - `[dependencies]` rỗng, hoặc chỉ có thư mục con của chính dự án. Không WebView, không Electron, không DLL kèm theo.
-- Gọi thẳng hàm có sẵn của Windows (tự khai báo `extern "system"`) cho việc chỉ hệ điều hành làm được: cửa sổ, chuột phím, tệp, TLS, mã hoá, micro, loa. Không dùng bộ vẽ của Windows (Direct2D, GDI+) cho giao diện.
+- Gọi thẳng hàm có sẵn của hệ điều hành (tự khai báo `extern`) cho việc chỉ hệ điều hành làm được: cửa sổ, chuột phím, tệp, TLS, mã hoá, micro, loa. Không dùng bộ vẽ hay nút có sẵn của hệ điều hành (Direct2D, GDI+, AppKit, GTK) cho giao diện.
 
 **Khi tính năng cần thư viện ngoài:**
 1. Tìm thư viện tốt nhất, đọc mã nguồn và giấy phép. Tải vào thư mục tạm, ngoài dự án.
@@ -28,7 +28,7 @@ Mỗi màn hình có một việc chính. Tự chọn mặc định tốt thay v
 4. Viết lại phần đó bằng Rust, so từng bước với mẫu cho tới khi khớp.
 5. Xoá thư viện và mã tải về. Dự án chỉ còn bản Rust, vài mẫu nhỏ để test, và ghi công nếu giấy phép yêu cầu.
 
-Chép nguyên mã thư viện vào dự án vẫn là dùng thư viện. Giấy phép buộc mở mã nguồn (GPL, AGPL) thì báo người dùng trước khi viết theo. Không tự chế thuật toán mật mã, dùng của Windows. Phần nào quá lớn để viết lại thì nói rõ và để người dùng chọn.
+Chép nguyên mã thư viện vào dự án vẫn là dùng thư viện. Giấy phép buộc mở mã nguồn (GPL, AGPL) thì báo người dùng trước khi viết theo. Không tự chế thuật toán mật mã, dùng của hệ điều hành. Phần nào quá lớn để viết lại thì nói rõ và để người dùng chọn.
 
 ## 2. Tự vẽ giao diện
 
@@ -39,7 +39,7 @@ Vẽ như Figma: Rust tự tính màu từng điểm ảnh, không ghép từ n�
 - Thiếu kỹ thuật thì đọc cách thư viện khác làm rồi viết lại bằng Rust theo mục 1, không hạ thiết kế cho vừa mã có sẵn.
 - Chạy trên CPU trước. Chỉ thêm card đồ họa khi đã đo thấy CPU không đủ.
 - Chỉ vẽ khi có thay đổi, đứng yên thì CPU về 0.
-- Ngoại lệ duy nhất là ô nhập chữ: dùng ô EDIT của Windows đặt khớp lên hình, để bộ gõ tiếng Việt và tiếng Trung chạy đúng. Khung, nền, nút quanh nó vẫn tự vẽ.
+- Ngoại lệ duy nhất là ô nhập chữ trên Windows: dùng ô EDIT có sẵn đặt khớp lên hình, để bộ gõ tiếng Việt và tiếng Trung chạy đúng. macOS và Linux thì ô nhập tự vẽ. Khung, nền, nút quanh nó vẫn tự vẽ.
 
 ## 3. Thiết kế
 
@@ -74,24 +74,25 @@ Mọi chữ trong app, kể cả báo lỗi và bộ cài, nằm trong một b�
 ```
 src/ui/       giao diện: vẽ, chuột, phím, bảng màu, ngôn ngữ
 src/engine/   xử lý: dữ liệu, mạng, tính toán, luật của app
-src/win.rs    khai báo Windows    src/install.rs   cài và gỡ
+src/os/       phần riêng của từng hệ điều hành: cửa sổ, cài và gỡ, mạng, cất khoá
 ```
 
 - `ui` gửi `Cmd`, `engine` trả `Event`. `ui` không đọc tệp, không gọi mạng. `engine` không nhắc tới `ui`, nên test được mà không mở cửa sổ và dùng lại được cho bản dòng lệnh hay máy chủ.
 - Mặc định cả hai nằm trong một exe, nói chuyện qua kênh trong bộ nhớ, không mở cổng mạng.
 - Chỉ làm máy chủ riêng khi cần thật: nhiều máy dùng chung dữ liệu, hoặc phải giữ khoá bí mật của chủ app. Khi đó tách ba phần `app/`, `server/`, `shared/` (kiểu dữ liệu chung).
 
-**Lớp hệ điều hành.** Mọi thứ riêng của từng hệ nằm sau một lớp mỏng, phần còn lại của app không biết mình chạy trên hệ nào:
+**Viết một lần, chạy ba hệ.** Viết và thử app trên Windows; macOS và Linux dùng lại nguyên mã đó, chỉ `src/os/` là khác:
 
 ```
-src/os/mod.rs       chọn hệ lúc build bằng #[cfg(target_os = "...")]
-src/os/windows/     macos/     linux/       mỗi hệ một thư mục, cùng tên hàm
+src/os/mod.rs     danh sách những gì mỗi hệ phải có
+src/os/windows/   macos/   linux/      phần riêng
+src/os/unix/      phần chung của macOS và Linux: ô nhập, mạng, cài đặt
 ```
 
-- Lớp này chỉ gồm: cửa sổ và đưa điểm ảnh lên màn hình, chuột phím và bộ gõ, khay nhớ tạm, phông của máy, thư mục dữ liệu, cất khoá bí mật, mạng TLS, chạy chương trình khác, cài và gỡ.
-- Nhận và trả kiểu của app (`Event`, `&[u32]`, `PathBuf`), không để `HWND`, `NSWindow` lọt ra ngoài.
-- Vẽ, chữ, bố cục, ngôn ngữ, `engine` không được có `#[cfg(target_os)]` hay lời gọi hệ điều hành.
-- Khung mẫu mới có Windows, đang nằm ở `win.rs`, `install.rs`, `ui/os.rs` và vài tệp trong `engine/`. App chỉ chạy Windows thì để nguyên. Cần thêm hệ thứ hai thì gom chúng vào `src/os/windows/` trước, chạy lại hết test, rồi mới viết hệ mới. Không viết sẵn thư mục rỗng.
+- `ui` và `engine` không được viết riêng cho hệ nào. `build.rs` tự kiểm: lỡ viết thì không build được.
+- Tính năng mới cần tới hệ điều hành (micro, thông báo, khay hệ thống): thêm một hàm cùng tên vào cả ba thư mục. Hệ nào chưa làm thì trả về lỗi rõ ràng, không giả vờ chạy.
+- Lớp này nhận và trả kiểu của app, không để `HWND` hay `NSWindow` lọt ra ngoài.
+- Trước khi giao: cả ba hệ build và qua bài cài thử trên GitHub. Build được chưa phải là chạy đúng, nên mỗi hệ vẫn phải mở lên xem một lần trên máy thật.
 
 ## 6. Nhanh, nhẹ, gọn
 
@@ -109,23 +110,29 @@ src/os/windows/     macos/     linux/       mỗi hệ một thư mục, cùng t
 3. **Rust GNU**: nhẹ, không cần Visual Studio, chỉ để viết và thử.
 
 **Dọn sau mỗi lần build**, không để dồn tới cuối:
-1. Xem xong ảnh test, chép exe ra ngoài `target/`: `<Tên>-Setup.exe`, đè lên file cũ.
+1. Xem xong ảnh test, chép file cài ra ngoài `target/`, đè lên file cũ.
 2. Xoá `target/`, ảnh chụp, bản thử, tệp tạm, mã tải về để tham khảo.
-3. Trong dự án chỉ còn mã nguồn, `assets/`, README và một file exe.
+3. Trong dự án chỉ còn mã nguồn, `assets/`, README và file cài.
 
 Chỉ xoá thứ do mình tạo trong dự án đang làm. Tệp của người dùng hoặc không rõ của ai thì hỏi. Đang sửa và build liên tục thì dọn một lần khi hết lượt đó.
 
-## 7. Một file exe tự cài
+## 7. Một file tự cài
 
-Gửi đúng một file `<Tên>-Setup.exe`. Người nhận mở lên là:
+App cũng chính là bộ cài. Mỗi hệ gửi đúng một file; người nhận mở lên là:
 1. Tự đóng bản cũ đang chạy và cài đè, giữ nguyên dữ liệu và cài đặt.
-2. Tạo shortcut trên Desktop và trong Start Menu, nên tìm được bằng ô tìm kiếm của Windows.
-3. Đăng ký vào danh sách ứng dụng của Windows, gỡ được từ đó.
+2. Tạo lối tắt, nên tìm được bằng ô tìm kiếm của máy.
+3. Gỡ được từ trong app.
 4. Tự mở giao diện, cửa sổ hiện lên trước.
 
-**Không bao giờ có hai bản cùng chạy.** Bản mới bảo bản cũ đóng, chờ nó lưu xong, quá hạn thì tắt hẳn, thay file rồi mới mở. Không tắt được thì dừng cài và báo, không chạy chồng. Chỉ có một chỗ cài, một shortcut mỗi nơi, một mục trong danh sách ứng dụng. Áp dụng cả lúc phát triển: build xong thì chạy chính file exe đó để nó cài đè lên app trên máy, không mở thêm bản thứ hai từ `target/`.
+| | File gửi đi | Chỗ cài | Lối tắt |
+|---|---|---|---|
+| Windows | `<tên>-Setup.exe` | `%LOCALAPPDATA%\Programs` | Desktop, Start Menu, danh sách ứng dụng |
+| macOS | `<tên>-macos.zip` chứa `.app` | `~/Applications` | Spotlight, Launchpad |
+| Linux | `<tên>-linux.tar.gz` | `~/.local/share/<tên>` | Danh sách ứng dụng |
 
-Không hỏi quyền quản trị, không cần cài thêm gì, không cần mạng để cài. Mở app lần nữa khi đang chạy thì đưa cửa sổ cũ lên. Gỡ thì xoá sạch exe, shortcut, đăng ký và dữ liệu.
+**Không bao giờ có hai bản cùng chạy.** Bản mới bảo bản cũ đóng, chờ nó lưu xong, quá hạn thì tắt hẳn, thay file rồi mới mở. Không tắt được thì dừng cài và báo, không chạy chồng. Chỉ có một chỗ cài, một lối tắt mỗi nơi. Áp dụng cả lúc phát triển: build xong thì chạy chính file đó để nó cài đè lên app trên máy, không mở thêm bản thứ hai từ `target/`.
+
+Không hỏi quyền quản trị, không cần mạng để cài, không cần cài thêm gì (riêng Linux cần `curl` để vào mạng). Mở app lần nữa khi đang chạy thì đưa cửa sổ cũ lên. Gỡ thì xoá sạch app, lối tắt, đăng ký, khoá đã cất và dữ liệu.
 
 ## 8. Tự cập nhật qua GitHub
 
@@ -133,7 +140,7 @@ Dùng `manh/src/engine/update.rs`, kho ghi ở dòng `repository` trong `Cargo.t
 - Mở app thì tìm bản mới ở luồng phụ, có thì tải sẵn, không làm phiền. Lần mở sau tự cài đè. Muốn ngay thì bấm hàng **Cập nhật** trong cài đặt; hàng này chỉ hiện khi đã tải xong, nằm trên nút gỡ.
 - Chỉ tải từ GitHub qua https, đúng mã SHA-256 mới chạy. Chỉ lên bản cao hơn. Mất mạng hay lỗi thì im lặng, app vẫn chạy.
 - Kho phải công khai. Không muốn lộ mã nguồn thì lập kho riêng chỉ chứa file cài. Không bao giờ nhúng khoá GitHub vào app.
-- Phát hành: tăng `version`, build, tạo Release có tag `v<version>` kèm đúng một file `<Tên>-Setup.exe`. Đăng lên là công khai nên chỉ làm khi người dùng bảo.
+- Phát hành: tăng `version`, đẩy tag `v<version>`. GitHub build, thử cả ba hệ, đều đạt mới tạo Release với đủ ba file ở mục 7; app tự lấy đúng file của máy nó. Đăng lên là công khai nên chỉ làm khi người dùng bảo.
 
 ## 9. An toàn
 
@@ -146,7 +153,7 @@ Dùng `manh/src/engine/update.rs`, kho ghi ở dòng `repository` trong `Cargo.t
 - Mất mạng thì phần không cần mạng vẫn chạy.
 - Dùng được bằng bàn phím: Tab, Enter, Esc.
 
-Hỏi người dùng khi app có thể cần: tên kho GitHub, chạy cùng Windows, ký số.
+Hỏi người dùng khi app có thể cần: tên kho GitHub, chạy cùng máy lúc khởi động, ký số.
 
 ## README
 
@@ -157,22 +164,21 @@ Dưới 40 dòng, đủ năm phần: app làm gì (một câu, một ảnh), cá
 1. Viết việc cốt lõi trong một câu. Hỏi tối đa vài câu thật cần, rồi liệt kê tính năng ít nhất và phần nào phải viết lại từ thư viện.
 2. Chép `manh/` sang thư mục dự án, đổi `name`, `description` trong `Cargo.toml` và `assets/icon.ico`. Đã có sẵn cửa sổ, Dark/Light, 4 ngôn ngữ, cài đặt, gỡ, cập nhật.
 3. Thiết kế màn hình theo việc của app rồi thay màn hình ví dụ `home`, viết phần xử lý trong `engine`. Xong tính năng nào thử tính năng đó.
-4. Đóng gói, kiểm tra, giao file exe.
+4. Đóng gói, kiểm tra, giao file cài.
 
 | `manh/` | Việc |
 |---|---|
 | `Cargo.toml`, `.cargo/`, `build.rs`, `assets/` | Cấu hình build, biểu tượng và phiên bản. Tên app chỉ sửa ở `Cargo.toml` |
 | `.github/workflows/build.yml` | GitHub tự build, test, cài thử, phát hành |
-| `src/win.rs` | Khai báo hàm Windows |
+| `src/os/` | Cửa sổ, chuột phím, ô nhập, mạng, cài và gỡ của Windows, macOS, Linux |
 | `src/main.rs` | Ghép giao diện với phần xử lý |
 | `src/ui/` | Toàn bộ giao diện, từng tệp giải thích trong `ve.md` |
-| `tests/app.rs` | Bộ test chung chạy trên file exe thật |
-| `src/install.rs` | Cài, cài đè, gỡ |
+| `tests/app.rs` | Bộ test chung chạy trên file exe thật (Windows) |
 | `src/engine/mod.rs` | Kênh `Cmd` và `Event` giữa giao diện và xử lý |
 | `src/engine/update.rs` | Tìm, tải, kiểm tra và chạy bản mới từ GitHub |
 | `src/engine/net.rs`, `json.rs`, `proc.rs`, `store.rs` | HTTPS, JSON, chạy lệnh ngoài, lưu tệp và khoá bí mật |
 
-Tính năng nào app không cần thì xoá cả mã của nó. Gần xong thì xoá `#![allow(dead_code)]` và mọi thứ trình biên dịch báo thừa. App dòng lệnh thì bỏ `ui/`. Lỗi hay gặp với Win32, bộ cài, mô hình, AI, giọng nói: `tham-khao/kinh-nghiem.md`.
+Tính năng nào app không cần thì xoá cả mã của nó. Gần xong thì xoá `#![allow(dead_code)]` và mọi thứ trình biên dịch báo thừa. App dòng lệnh thì bỏ `ui/`. Lỗi hay gặp với Windows, macOS, Linux, bộ cài, mô hình, AI, giọng nói: `tham-khao/kinh-nghiem.md`.
 
 ## Kiểm tra trước khi giao
 
@@ -186,8 +192,9 @@ App nào cũng chạy đủ bộ test chung: tốc độ mở, tốc độ vẽ,
 - [ ] Gõ tiếng Việt trong ô nhập, cuộn, kéo cửa sổ, mọi nút đều chạy
 - [ ] Có bảng số đo: thời gian mở, vẽ, RAM, CPU, cỡ exe
 - [ ] Cài mới, cài đè khi đang chạy, tìm trong ô tìm kiếm, tự mở sau khi cài, gỡ từ trong app
-- [ ] Sau khi cài đè chỉ còn đúng một tiến trình, một shortcut, một mục trong danh sách ứng dụng
+- [ ] Sau khi cài đè chỉ còn đúng một tiến trình và một lối tắt mỗi nơi
+- [ ] Giao cho macOS hay Linux: GitHub đạt cả ba hệ, và đã mở lên xem trên máy thật của hệ đó
 - [ ] Cập nhật thật từ bản cũ lên bản mới qua GitHub (khi đã có kho)
-- [ ] Đã tăng phiên bản, đã dọn `target/` và tệp thừa, chỉ giao một file exe
+- [ ] Đã tăng phiên bản, đã dọn `target/` và tệp thừa, mỗi hệ chỉ giao một file
 
-Báo lại ngắn: làm được gì, đã thử gì, chưa thử gì. Exe chưa ký số thì máy khác có thể hiện cảnh báo SmartScreen, nói trước cho người dùng.
+Báo lại ngắn: làm được gì, đã thử gì, chưa thử gì. File chưa ký số thì Windows có thể hiện cảnh báo SmartScreen, macOS chặn ở lần mở đầu; nói trước cho người dùng.

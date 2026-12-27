@@ -1,4 +1,5 @@
 //! Phần xử lý: chạy ở luồng riêng, nhận `Cmd`, trả `Event`. Không biết gì về giao diện nên thử được mà không cần cửa sổ.
+pub mod hash;
 pub mod json;
 pub mod net;
 pub mod proc;
@@ -22,7 +23,7 @@ fn run(c: Cmd) -> Option<Event> {
     match c {
         Cmd::Update => match update::fetch() { Ok(v) => v.map(Event::Updated), Err(e) => Some(Event::Failed(e)) },
         Cmd::Install => update::ready().then_some(Event::Quit),
-        Cmd::Uninstall => { crate::install::remove(); None }
+        Cmd::Uninstall => { crate::os::remove(); None }
         Cmd::Save(v) => store::save("config.json", &v).err().map(|e| Event::Failed(e.to_string())),
     }
 }

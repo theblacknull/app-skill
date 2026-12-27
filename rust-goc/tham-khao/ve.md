@@ -109,7 +109,7 @@ Tìm nơi làm tốt nhất, đọc hiểu công thức, viết lại đúng ph�
 
 # Phần 2. Mã có sẵn trong `manh/src/ui/`
 
-Chạy được ngay, đã có một app mẫu. Thay kiểu dáng thì sửa `theme.rs` và `kit.rs`; app khác hẳn (trò chơi, bảng vẽ, nhân vật trên màn hình) thì chỉ giữ `os.rs`, `pen.rs`, `font.rs` và viết phần còn lại theo ý mình.
+Chạy được ngay, đã có một app mẫu. Thay kiểu dáng thì sửa `theme.rs` và `kit.rs`; app khác hẳn (trò chơi, bảng vẽ, nhân vật trên màn hình) thì chỉ giữ `src/os/`, `pen.rs`, `font.rs` và viết phần còn lại theo ý mình.
 
 ## Các lớp
 
@@ -123,7 +123,7 @@ Chạy được ngay, đã có một app mẫu. Thay kiểu dáng thì sửa `th
 | `canvas.rs` | Vẽ hình lên ảnh | Hiếm |
 | `pen.rs` | Bút vẽ vector tự do | Hiếm |
 | `font.rs` | Đọc phông, dàn chữ | Hiếm |
-| `os.rs` | Cửa sổ, chuột, phím, ô nhập | Hiếm |
+| `src/os/` | Cửa sổ, chuột, phím, ô nhập của từng hệ | Hiếm |
 
 Lớp trên chỉ gọi lớp dưới. Màn hình không gọi thẳng `canvas` để vẽ lại thứ `kit` đã có.
 
@@ -196,8 +196,8 @@ u.c.stamp(&p, x, y);
 
 ## Chữ
 
-- Lấy phông của máy: Segoe UI cho Anh, Nga, Việt; Microsoft YaHei cho Trung; thiếu nữa thì phông ký hiệu và emoji (một màu). Phông sau chỉ mở khi phông trước thiếu chữ.
-- Tệp phông được ánh xạ, không đọc hết vào RAM. Không chép phông của Windows vào exe.
+- Lấy phông của máy, danh sách ở `font_files` của từng hệ. Trên Windows: Segoe UI cho Anh, Nga, Việt; Microsoft YaHei cho Trung; thiếu nữa thì phông ký hiệu và emoji (một màu). Phông sau chỉ mở khi phông trước thiếu chữ.
+- Tệp phông được ánh xạ, không đọc hết vào RAM. Không chép phông của hệ điều hành vào app.
 - Khuôn chữ cất lại, tối đa 3000. Vị trí ngang chia bốn phần mỗi điểm ảnh để chữ cách đều.
 - Chữ Trung ngắt dòng ở mọi chữ, trừ trước dấu câu.
 - Chưa có: chữ viết từ phải sang trái, emoji nhiều màu, chỉnh khoảng cách từng cặp chữ. App cần thì viết thêm trong `font.rs`.
@@ -209,7 +209,7 @@ u.c.stamp(&p, x, y);
 
 ## Ô nhập
 
-EDIT của Windows đặt khớp lên khung tự vẽ. `App.place` là chỗ của ô, `None` là ẩn. Màu đổi theo giao diện qua `edit.tone`. Chỉ ô này không tự vẽ, vì bộ gõ tiếng Việt và tiếng Trung cần nó.
+Windows dùng ô EDIT đặt khớp lên khung tự vẽ, macOS và Linux dùng ô tự vẽ ở `src/os/unix/edit.rs`; app gọi như nhau. `App.place` là chỗ của ô, `None` là ẩn. Màu đổi theo giao diện qua `edit.tone`. Trên Windows chỉ ô này không tự vẽ, vì bộ gõ tiếng Việt và tiếng Trung cần nó.
 
 ## Kích thước mặc định
 
