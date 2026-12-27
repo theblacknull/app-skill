@@ -1,0 +1,37 @@
+﻿CÁCH DÙNG GALOA
+
+CÀI ĐẶT
+- Mở GaloaBubble-Setup.exe, cài xong khung chat tự hiện ra.
+- Nếu khung chat hiện nút cài hoặc đăng nhập, bấm vào nút đó.
+- Có bản mới thì mở tệp cài mới.
+
+TRÒ CHUYỆN
+- Bấm quả cầu để mở, nhấn Esc để thu lại.
+- Kéo quả cầu để đổi chỗ.
+- Enter để gửi, Shift + Enter để xuống dòng.
+- Bấm vào tin nhắn để sao chép. Kéo chuột trên chữ để chọn một đoạn, rồi bấm Sao chép hoặc Ctrl + C.
+- Bấm chữ Model cạnh micro để đổi model.
+
+GỬI TỆP
+- Bấm dấu cộng để chọn tệp, hoặc kéo tệp thả vào khung chat.
+- Dán ảnh chụp màn hình bằng Ctrl + V.
+- Bấm dấu x trên tệp để bỏ.
+
+LỊCH SỬ
+- Bấm nút góc trái trên để xem lại các cuộc chat.
+- Bấm Chat mới để bắt đầu cuộc khác.
+
+GIỌNG NÓI
+- Bấm micro rồi nói, bấm lần nữa để dừng, Enter để gửi.
+- Nói chuyện trực tiếp: bật Live trong cài đặt, bấm nút sóng âm rồi nói. Bấm nút vuông để tắt.
+
+LÀM ẢNH
+- Bật Poster trong cài đặt, đợi tải xong.
+- Nhắn: "Làm poster kỷ niệm 22/12".
+- Bấm vào chữ trên ảnh để sửa, xong bấm dấu tích.
+- Kéo chữ hoặc hình để đổi chỗ.
+- Bấm nút tải xuống để lưu ảnh.
+
+TUỲ CHỈNH
+- Bấm bánh răng để đổi màu, chọn AI hoặc gỡ ứng dụng.
+- Thoát: đưa chuột lên quả cầu, bấm dấu x.

@@ -1,0 +1,21 @@
+[package]
+name = "galoa-bubble"
+version = "0.3.0"
+edition = "2021"
+
+[workspace]
+exclude = ["hermes"]
+
+[dependencies]
+# Lõi trợ lý của chính dự án này.
+hermes = { path = "hermes" }
+
+[profile.release]
+# "s" cho exe nhỏ hơn nhưng nghe chậm gần gấp đôi.
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+[profile.release.package.hermes]
+# Lõi trợ lý chỉ chờ mạng và chạy lệnh, không cần nhanh hơn.
+opt-level = "s"

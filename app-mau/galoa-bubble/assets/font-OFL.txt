@@ -1,0 +1,8 @@
+Galoa Hand is a subset of Playpen Sans, renamed.
+Copyright 2023 The Playpen Sans Project Authors (https://github.com/TypeTogether/Playpen-Sans)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+The full license text is at https://openfontlicense.org
+The Font Software may be bundled, embedded, redistributed and sold with any software,
+provided this copyright notice and license go with it; it may not be sold by itself.
+It is provided "AS IS", without warranty of any kind.

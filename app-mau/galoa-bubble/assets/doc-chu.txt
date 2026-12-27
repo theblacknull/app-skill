@@ -1,0 +1,836 @@
+a	CĐV	cổ động viên
+a	HĐND	hội đồng nhân dân
+a	HĐQT	hội đồng quản trị
+a	TAND	tòa án nhân dân
+a	BHXH	bảo hiểm xã hội
+a	BHTN	bảo hiểm thất nghiệp
+a	TP.HCM	thành phố hồ chí minh
+a	VN	việt nam
+a	UBND	uỷ ban nhân dân
+a	TP	thành phố
+a	HCM	hồ chí minh
+a	HN	hà nội
+a	BTC	ban tổ chức
+a	CLB	câu lạc bộ
+a	HTX	hợp tác xã
+a	NXB	nhà xuất bản
+a	TW	trung ương
+a	CSGT	cảnh sát giao thông
+a	LHQ	liên hợp quốc
+a	THCS	trung học cơ sở
+a	THPT	trung học phổ thông
+a	ĐH	đại học
+a	HLV	huấn luyện viên
+a	GS	giáo sư
+a	TS	tiến sĩ
+a	TNHH	trách nhiệm hữu hạn
+a	VĐV	vận động viên
+a	TPHCM	thành phố hồ chí minh
+a	PGS	phó giáo sư
+a	SP500	ét pê năm trăm
+a	PGS.TS	phó giáo sư tiến sĩ
+a	GS.TS	giáo sư tiến sĩ
+a	ThS	thạc sĩ
+a	Th.S	thạc sĩ
+a	BS	bác sĩ
+a	KS	kỹ sư
+a	UAE	u a e
+a	CUDA	cu đa
+a	QĐND	quân đội nhân dân
+a	CAND	công an nhân dân
+a	BCH	ban chấp hành
+a	TBT	tổng bí thư
+a	ĐHQG	đại học quốc gia
+a	KCN	khu công nghiệp
+a	GTVT	giao thông vận tải
+a	TDTT	thể dục thể thao
+a	BĐBP	bộ đội biên phòng
+a	KHCN	khoa học công nghệ
+a	BV	bệnh viện
+a	BQP	bộ quốc phòng
+a	GPLX	giấy phép lái xe
+a	CMND	chứng minh nhân dân
+a	CCCD	căn cước công dân
+a	PCCC	phòng cháy chữa cháy
+a	ATGT	an toàn giao thông
+a	TNGT	tai nạn giao thông
+a	BHYT	bảo hiểm y tế
+a	ATTP	an toàn thực phẩm
+a	ĐKKD	đăng ký kinh doanh
+a	MST	mã số thuế
+a	TN-MT	tài nguyên môi trường
+a	TNMT	tài nguyên môi trường
+a	GD-ĐT	giáo dục đào tạo
+a	GDĐT	giáo dục đào tạo
+a	KH-CN	khoa học công nghệ
+a	LĐ-TB-XH	lao động thương binh xã hội
+a	LĐTBXH	lao động thương binh xã hội
+a	NN-PTNT	nông nghiệp phát triển nông thôn
+a	NNPTNT	nông nghiệp phát triển nông thôn
+a	VH-TT-DL	văn hóa thể thao du lịch
+a	VHTTDL	văn hóa thể thao du lịch
+a	TT-TT	thông tin truyền thông
+a	TTTT	thông tin truyền thông
+a	ĐBSCL	đồng bằng sông cửu long
+a	MTTQ	mặt trận tổ quốc
+a	ĐBQH	đại biểu quốc hội
+a	VKS	viện kiểm sát
+a	HS-SV	học sinh sinh viên
+a	HSSV	học sinh sinh viên
+a	SV	sinh viên
+a	GV	giáo viên
+a	CBCNV	cán bộ công nhân viên
+a	CP	cổ phần
+a	NĐ-CP	nờ đê xê phê
+a	TT-BTC	tê tê bê tê xê
+a	QĐ-TTg	qui đê tê tê giê
+a	VKSND	viện kiểm sát nhân dân
+a	GPMB	giải phóng mặt bằng
+a	NSNN	ngân sách nhà nước
+a	XKLĐ	xuất khẩu lao động
+a	UBMTTQ	uỷ ban mặt trận tổ quốc
+a	HĐLĐ	hợp đồng lao động
+a	CNTT	công nghệ thông tin
+a	TMĐT	thương mại điện tử
+a	TNDN	thu nhập doanh nghiệp
+a	TNCN	thu nhập cá nhân
+a	GTGT	giá trị gia tăng
+a	BCTC	báo cáo tài chính
+a	ĐHĐCĐ	đại hội đồng cổ đông
+a	TGĐ	tổng giám đốc
+a	PTGĐ	phó tổng giám đốc
+a	Cty	công ty
+a	CTY	công ty
+a	TNHH MTV	trách nhiệm hữu hạn một thành viên
+a	GD&ĐT	giáo dục đào tạo
+a	TN&MT	tài nguyên môi trường
+a	KH&CN	khoa học công nghệ
+a	LĐ-TB&XH	lao động thương binh xã hội
+a	KH&ĐT	kế hoạch đầu tư
+a	KHĐT	kế hoạch đầu tư
+a	TT&TT	thông tin truyền thông
+a	VH-TT&DL	văn hóa thể thao du lịch
+a	CT&XH	chính trị xã hội
+a	PT-TH	phát thanh truyền hình
+a	PTTH	phát thanh truyền hình
+a	TT-BYT	tê tê bê y tê
+a	CT-TTg	xê tê tê tê giê
+a	UBND-VP	uỷ ban nhân dân vê phê
+a	QH11	quốc hội mười một
+a	QH12	quốc hội mười hai
+a	QH13	quốc hội mười ba
+a	QH14	quốc hội mười bốn
+a	QH15	quốc hội mười lăm
+a	QH16	quốc hội mười sáu
+a	JSON	^j son
+a	VRAM	^v ram
+a	arXiv	arxiv
+a	SaaS	saas
+a	ASIAD	a si át
+a	SEA Games	sea games
+a	NVIDIA	^n ^v ^d ^a
+a	VN-Index	^v ^n index
+a	MS DOS	^m ^s dos
+a	MS-DOS	^m ^s dos
+a	B2B	^b two ^b
+a	MI5	^m ^i five
+a	MI6	^m ^i six
+a	2FA	two ^f ^a
+a	TX-0	^t ^x zero
+a	IPv6	^i ^p ^v sáu
+a	IPv4	^i ^p ^v bốn
+a	Washington D.C	washington ^d ^c
+a	Washington DC	washington ^d ^c
+a	KI	ca i
+a	v.v	vân vân
+a	v/v	về việc
+a	đ/c	địa chỉ
+a	Đ/c	địa chỉ
+a	UNESCO	^unesco
+a	NASA	^nasa
+a	NATO	^nato
+a	ASEAN	^asean
+a	OPEC	^opec
+a	SARS	^sars
+a	FIFA	^fifa
+a	UNIC	^unic
+a	RAM	^ram
+a	COVID	^covid
+a	IELTS	^ielts
+a	STEM	^stem
+a	ROM	^rom
+a	ISO	^iso
+a	SEA	^sea
+a	UEFA	^uefa
+a	EURO	^euro
+a	VAR	^var
+a	INTERPOL	^interpol
+a	UNICEF	^unicef
+a	TOEFL	^toefl
+a	TOEIC	^toeic
+a	PISA	^pisa
+a	STEAM	^steam
+a	SAT	^sat
+a	GMAT	^gmat
+a	EBITDA	^ebitda
+a	AIDS	^aids
+a	MERS	^mers
+a	ECMO	^ecmo
+a	LASIK	^lasik
+a	FED	^fed
+a	NASDAQ	^nasdaq
+a	UPCOM	^upcom
+a	FOMO	^fomo
+a	YOLO	^yolo
+a	ASAP	^asap
+a	RADAR	^radar
+a	LASER	^laser
+a	LIDAR	^lidar
+a	SONAR	^sonar
+a	SCUBA	^scuba
+a	GIF	^gif
+a	JPEG	^jpeg
+a	UNIX	^unix
+a	WIFI	^wifi
+a	SIM	^sim
+a	LED	^led
+a	VIP	^vip
+a	SPA	^spa
+a	GYM	^gym
+a	POS	^pos
+a	SWAT	^swat
+a	SEAL	^seal
+a	WASP	^wasp
+a	COBOL	^cobol
+a	BASIC	^basic
+a	OLED	^oled
+a	COVAX	^covax
+a	BRICS	^brics
+a	APEC	^apec
+a	VUCA	^vuca
+a	PERMA	^perma
+a	DINK	^dink
+a	MENA	^mena
+a	EPIC	^epic
+a	OASIS	^oasis
+a	BASE	^base
+a	DART	^dart
+a	IDEA	^idea
+a	CHAOS	^chaos
+a	SMART	^smart
+a	FANG	^fang
+a	BLEU	^bleu
+a	REST	^rest
+a	ERROR	^error
+a	SOTA	^sota
+a	BERT	^bert
+a	RAG	^rag
+a	ONNX	^onnx
+a	ReLU	^relu
+a	ELO	^elo
+a	CAPTCHA	^captcha
+a	ELISA	^elisa
+a	SCADA	^scada
+a	MOSFET	^mosfet
+a	NEET	^neet
+a	REIT	^reit
+a	EBIT	^ebit
+a	GINI	^gini
+a	NSAID	^nsaid
+a	PET	^pet
+a	SELECT	^select
+a	FROM	^from
+a	WHERE	^where
+a	ORDER	^order
+a	BY	^by
+a	LIMIT	^limit
+a	OFFSET	^offset
+a	GROUP	^group
+a	HAVING	^having
+a	JOIN	^join
+a	LEFT	^left
+a	RIGHT	^right
+a	INNER	^inner
+a	OUTER	^outer
+a	ON	^on
+a	AS	^as
+a	AND	^and
+a	OR	^or
+a	NOT	^not
+a	IN	^in
+a	BETWEEN	^between
+a	LIKE	^like
+a	IS	^is
+a	NULL	^null
+a	TRUE	^true
+a	FALSE	^false
+a	CASE	^case
+a	WHEN	^when
+a	THEN	^then
+a	ELSE	^else
+a	END	^end
+a	UNION	^union
+a	INTERSECT	^intersect
+a	EXCEPT	^except
+a	DESC	^desc
+a	IT	^i ^t
+a	US	^u ^s
+a	UK	^u ^k
+a	AI	^a ^i
+a	ID	^i ^d
+a	IP	^i ^p
+a	PC	^p ^c
+a	TV	^t ^v
+a	CD	^c ^d
+a	DVD	^d ^v ^d
+a	CI	^c ^i
+a	USB	^u ^s ^b
+a	GPS	^g ^p ^s
+a	SUV	^s ^u ^v
+a	CEO	^c ^e ^o
+a	CFO	^c ^f ^o
+a	CTO	^c ^t ^o
+a	GDP	^g ^d ^p
+a	FBI	^f ^b ^i
+a	CIA	^c ^i ^a
+a	NBA	^n ^b ^a
+a	DJ	^d ^j
+a	IQ	^i ^q
+a	EQ	^e ^q
+a	MV	^m ^v
+a	EP	^e ^p
+a	SEO	^s ^e ^o
+a	AM	^a ^m
+a	PM	^p ^m
+a	NY	^n ^y
+a	HP	^h ^p
+a	MIT	^m ^i ^t
+a	UCLA	^u ^c ^l ^a
+a	NYU	^n ^y ^u
+a	USC	^u ^s ^c
+a	RMIT	^r ^m ^i ^t
+a	NUS	^n ^u ^s
+a	NTU	^n ^t ^u
+a	ANU	^a ^n ^u
+a	LSE	^l ^s ^e
+a	UN	^u ^n
+a	IMF	^i ^m ^f
+a	WB	^w ^b
+a	ADB	^a ^d ^b
+a	OECD	^o ^e ^c ^d
+a	UNDP	^u ^n ^d ^p
+a	UNHCR	^u ^n ^h ^c ^r
+a	ILO	^i ^l ^o
+a	IAEA	^i ^a ^e ^a
+a	IBM	^i ^b ^m
+a	BMW	^b ^m ^w
+a	LG	^l ^g
+a	MSI	^m ^s ^i
+a	AMD	^a ^m ^d
+a	TSMC	^t ^s ^m ^c
+a	VW	^v ^w
+a	GM	^g ^m
+a	BBC	^b ^b ^c
+a	CNN	^c ^n ^n
+a	HBO	^h ^b ^o
+a	MTV	^m ^t ^v
+a	ESPN	^e ^s ^p ^n
+a	NFL	^n ^f ^l
+a	MLB	^m ^l ^b
+a	UFC	^u ^f ^c
+a	PSG	^p ^s ^g
+a	HSBC	^h ^s ^b ^c
+a	ANZ	^a ^n ^z
+a	UOB	^u ^o ^b
+a	DBS	^d ^b ^s
+a	KFC	^k ^f ^c
+a	API	^a ^p ^i
+a	SDK	^s ^d ^k
+a	CPU	^c ^p ^u
+a	GPU	^g ^p ^u
+a	SSD	^s ^s ^d
+a	HDD	^h ^d ^d
+a	OS	^o ^s
+a	SSL	^s ^s ^l
+a	HTTP	^h ^t ^t ^p
+a	HTML	^h ^t ^m ^l
+a	CSS	^c ^s ^s
+a	SQL	^s ^q ^l
+a	XML	^x ^m ^l
+a	DNS	^d ^n ^s
+a	LAN	^l ^a ^n
+a	HDMI	^h ^d ^m ^i
+a	UI	^u ^i
+a	UX	^u ^x
+a	QR	^q ^r
+a	NFC	^n ^f ^c
+a	VR	^v ^r
+a	AR	^a ^r
+a	GPT	^g ^p ^t
+a	LLM	^l ^l ^m
+a	OCR	^o ^c ^r
+a	SMS	^s ^m ^s
+a	MMS	^m ^m ^s
+a	CMS	^c ^m ^s
+a	CRM	^c ^r ^m
+a	ERP	^e ^r ^p
+a	GB	^g ^b
+a	TB	^t ^b
+a	MB	^m ^b
+a	KB	^k ^b
+a	KPI	^k ^p ^i
+a	OKR	^o ^k ^r
+a	IPO	^i ^p ^o
+a	NDA	^n ^d ^a
+a	MOU	^m ^o ^u
+a	SME	^s ^m ^e
+a	CV	^c ^v
+a	MBA	^m ^b ^a
+a	ROE	^r ^o ^e
+a	USD	^u ^s ^d
+a	EUR	^e ^u ^r
+a	GBP	^g ^b ^p
+a	JPY	^j ^p ^y
+a	CNY	^c ^n ^y
+a	MC	^m ^c
+a	VJ	^v ^j
+a	BTS	^b ^t ^s
+a	ASMR	^a ^s ^m ^r
+a	AFK	^a ^f ^k
+a	GPA	^g ^p ^a
+a	CBRE	^c ^b ^r ^e
+a	KOL	^k ^o ^l
+a	PT	^p ^t
+a	ATM	^a ^t ^m
+a	VPN	^v ^p ^n
+a	CNC	^c ^n ^c
+a	PCR	^p ^c ^r
+a	LCD	^l ^c ^d
+a	RGB	^r ^g ^b
+a	IPS	^i ^p ^s
+a	VGA	^v ^g ^a
+a	FPS	^f ^p ^s
+a	FTP	^f ^t ^p
+a	MRI	^m ^r ^i
+a	CT	^c ^t
+a	ECG	^e ^c ^g
+a	EEG	^e ^e ^g
+a	ICU	^i ^c ^u
+a	BMI	^b ^m ^i
+a	IVF	^i ^v ^f
+a	HPV	^h ^p ^v
+a	CPI	^c ^p ^i
+a	FDI	^f ^d ^i
+a	ODA	^o ^d ^a
+a	FTA	^f ^t ^a
+a	ETF	^e ^t ^f
+a	ROA	^r ^o ^a
+a	EPS	^e ^p ^s
+a	ASR	^a ^s ^r
+a	TTS	^t ^t ^s
+a	AQI	^a ^q ^i
+a	CTR	^c ^t ^r
+a	ROAS	^r ^o ^a ^s
+a	ML	^m ^l
+a	DB	^d ^b
+a	RTX	^r ^t ^x
+a	MRSA	^m ^r ^s ^a
+a	ASQ	^a ^s ^q
+a	LSTM	^l ^s ^t ^m
+a	RNN	^r ^n ^n
+a	NLP	^n ^l ^p
+a	TPU	^t ^p ^u
+a	SLM	^s ^l ^m
+a	WER	^w ^e ^r
+a	CER	^c ^e ^r
+a	VAE	^v ^a ^e
+a	MoE	^m ^o ^e
+a	LGBT	^l ^g ^b ^t
+a	PE	^p ^e
+a	DOP	^d ^o ^p
+a	SOP	^s ^o ^p
+a	OEM	^o ^e ^m
+a	ODM	^o ^d ^m
+a	OT	^o ^t
+a	VTV	vê tê vê
+a	VTC	vê tê xê
+a	HTV	hát tê vê
+a	EU	e u
+a	QĐ	qui đê
+a	VAT	vê a tê
+a	ROI	rờ ô i
+b	momo	mô mô
+b	zalo	da lô
+b	zalopay	da lô pay
+b	zalo pay	da lô pay
+b	vinmomo	vyn mô mô
+b	bvbank	bê vê bank
+b	tpbank	tê phê bank
+b	tp bank	tê phê bank
+b	oceanbank	ocean bank
+b	shinhan	sin han
+b	vietcombank	việt com bank
+b	napas	na pát
+b	viettel	việt theo
+b	highlands	highlands
+b	airbnb	air bi en bi
+b	futa	phu ta
+b	vnpay	vê en pay
+b	misa	mi sa
+b	gomo	gô mô
+b	co.opmart	cô óp mart
+b	coopmart	cô óp mart
+u	km	ki lô mét
+u	dm	đê xi mét
+u	cm	xen ti mét
+u	mm	mi li mét
+u	nm	na nô mét
+u	µm	mic rô mét
+u	μm	mic rô mét
+u	m	mét
+u	kg	ki lô gam
+u	g	gam
+u	µg	mic rô gam
+u	mg	mi li gam
+u	km2	ki lô mét vuông
+u	m2	mét vuông
+u	cm2	xen ti mét vuông
+u	mm2	mi li mét vuông
+u	ha	héc ta
+u	km3	ki lô mét khối
+u	m3	mét khối
+u	cm3	xen ti mét khối
+u	mm3	mi li mét khối
+u	l	lít
+u	dl	đê xi lít
+u	ml	mi li lít
+u	hl	héc tô lít
+u	kw	ki lô oát
+u	mw	mê ga oát
+u	gw	gi ga oát
+u	kwh	ki lô oát giờ
+u	mwh	mê ga oát giờ
+u	wh	oát giờ
+u	w	oát
+u	hz	héc
+u	khz	ki lô héc
+u	mhz	mê ga héc
+u	ghz	gi ga héc
+u	pa	pascal
+u	kpa	kilopascal
+u	mpa	megapascal
+u	bar	bar
+u	mbar	millibar
+u	atm	atmosphere
+u	psi	^p ^s ^i
+u	j	joule
+u	kj	kilojoule
+u	cal	calorie
+u	kcal	kilocalorie
+u	h	giờ
+u	p	phút
+u	s	giây
+u	sqm	mét vuông
+u	cum	mét khối
+u	gb	gigabyte
+u	mb	megabyte
+u	kb	kilobyte
+u	tb	terabyte
+u	db	decibel
+u	oz	ounce
+u	lb	pound
+u	lbs	pounds
+u	ft	feet
+u	in	inch
+u	dpi	^d ^p ^i
+u	ph	phê hát
+u	gbps	gigabits per second
+u	mbps	megabits per second
+u	kbps	kilobits per second
+u	gallon	gallon
+u	mol	mol
+u	mmol	mi li mol
+u	ms	mi li giây
+u	mah	mi li am pe giờ
+u	ah	am pe giờ
+u	mmhg	mi li mét thuỷ ngân
+u	cmh2o	xen ti mét nước
+u	µmol	mic rô mol
+u	μmol	mic rô mol
+u	meq	^m ^e ^q
+u	bpm	^b ^p ^m
+u	usd	^u ^s ^d
+u	vnd	việt nam đồng
+u	vnđ	việt nam đồng
+u	đ	đồng
+u	€	euro
+u	euro	euro
+u	eur	euro
+u	¥	yên
+u	yên	yên
+u	jpy	yên
+$	$	^u ^s ^d
+$	€	euro
+$	¥	yên
+$	£	pound
+$	₩	won
+$	₫	đồng
+s	&	và
+s	+	cộng
+s	=	bằng
+s	#	thăng
+s	>	lớn hơn
+s	<	nhỏ hơn
+s	≥	lớn hơn hoặc bằng
+s	≤	nhỏ hơn hoặc bằng
+s	±	cộng trừ
+s	≈	xấp xỉ
+s	/	trên
+s	√	căn bậc hai
+s	∛	căn bậc ba
+s	∜	căn bậc bốn
+s	→	đến
+s	÷	chia
+s	*	sao
+s	×	nhân
+s	^	mũ
+s	~	khoảng
+s	%	phần trăm
+s	$	đô la
+s	€	ê rô
+s	£	bảng
+s	¥	yên
+s	₩	won
+s	₭	kíp
+s	₱	bê xô
+s	฿	bạc
+s	Ω	ôm
+s	@	a còng
+s	≠	khác
+s	∀	với mọi
+s	∏	tích
+s	∈	thuộc
+s	∃	tồn tại
+s	←	ngược lại
+s	↔	tương đương
+s	⇒	suy ra
+s	⇐	ngược lại
+s	⇔	tương đương
+s	∑	xích ma
+s	∩	giao
+s	∪	hội
+s	¬	phủ định
+s	∞	vô cùng
+s	α	an pha
+s	β	bê ta
+s	γ	ga ma
+s	δ	đen ta
+s	ε	ép si lon
+s	ϵ	thuộc
+s	ζ	de ta
+s	η	ê ta
+s	θ	thê ta
+s	ι	i ô ta
+s	κ	cáp ba
+s	λ	lam đa
+s	ᴧ	và
+s	μ	muy
+s	Δ	đen ta
+s	ν	nu
+s	∆	đen ta
+s	ξ	xi xi
+s	ο	o mi ron
+s	π	pi
+s	ρ	ro
+s	σ	xích ma
+s	τ	tao
+s	υ	úp si lon
+s	φ	phi
+s	χ	chi
+s	ψ	si
+s	ω	ô me ga
+s	©	bản quyền
+s	∫	tích phân
+s	∮	tích phân đường
+s	∂	đạo hàm riêng
+s	∇	nabla
+s	∝	tỉ lệ với
+s	∠	góc
+s	⊥	vuông góc với
+s	∥	song song với
+s	⊂	là tập con của
+s	⊆	là tập con của
+s	⊃	chứa
+s	⊇	chứa
+s	∅	tập rỗng
+s	∉	không thuộc
+s	≡	tương đương
+s	≅	đồng dạng
+s	∼	tương đương
+s	∴	suy ra
+s	∵	bởi vì
+s	Σ	xích ma
+s	⋅	nhân
+s	·	nhân
+s	∓	trừ cộng
+s	ℝ	tập số thực
+s	ℕ	tập số tự nhiên
+s	ℤ	tập số nguyên
+s	ℚ	tập số hữu tỉ
+s	ℂ	tập số phức
+s	½	một phần hai
+s	¼	một phần tư
+s	¾	ba phần tư
+s	⅓	một phần ba
+s	⅔	hai phần ba
+s	⅕	một phần năm
+s	⅖	hai phần năm
+s	⅗	ba phần năm
+s	⅘	bốn phần năm
+s	⅙	một phần sáu
+s	⅚	năm phần sáu
+s	⅛	một phần tám
+s	⅜	ba phần tám
+s	⅝	năm phần tám
+s	⅞	bảy phần tám
+s	⁰	không
+s	¹	một
+s	²	bình phương
+s	³	lập phương
+s	⁴	mũ bốn
+s	⁵	mũ năm
+s	⁶	mũ sáu
+s	⁷	mũ bảy
+s	⁸	mũ tám
+s	⁹	mũ chín
+s	ⁿ	mũ n
+s	ⁱ	mũ i
+s	⁻	trừ
+s	⁺	cộng
+s	ˣ	mũ x
+s	ʸ	mũ y
+s	ᵏ	mũ k
+s	ᵗ	mũ t
+s	₀	không
+s	₁	một
+s	₂	hai
+s	₃	ba
+s	₄	bốn
+s	₅	năm
+s	₆	sáu
+s	₇	bảy
+s	₈	tám
+s	₉	chín
+s	ᵢ	i
+s	ⱼ	j
+s	ₐ	a
+s	ₑ	e
+s	ₒ	o
+s	ₓ	x
+s	ₕ	h
+s	ₖ	k
+s	ₗ	l
+s	ₘ	m
+s	ₙ	n
+s	ₚ	p
+s	ₛ	s
+s	ₜ	t
+s	ᵣ	r
+s	ᵤ	u
+s	ᵥ	v
+s	₊	cộng
+s	₋	trừ
+l	a	a
+l	b	bê
+l	c	xê
+l	d	đê
+l	đ	đê
+l	e	e
+l	ê	ê
+l	f	ép
+l	g	gờ
+l	h	hát
+l	i	i
+l	j	giây
+l	k	ca
+l	l	lờ
+l	m	mờ
+l	n	nờ
+l	o	ô
+l	ô	ô
+l	ơ	ơ
+l	p	phê
+l	q	qui
+l	r	rờ
+l	s	ét
+l	t	tê
+l	u	u
+l	ư	ư
+l	v	vê
+l	w	vê kép
+l	x	ích
+l	y	y
+l	z	dét
+d	sáng	
+d	trưa	
+d	chiều	
+d	tối	
+d	đêm	
+d	khuya	
+d	rạng	
+d	trước	
+d	từ	
+d	hết	
+d	hạn	
+d	đợt	
+d	nghỉ	
+d	lúc	
+r	kỷ	
+r	kỉ	
+r	chương	
+r	phần	
+r	hồi	
+r	quyển	
+r	tập	
+r	kỳ	
+r	kì	
+r	khoản	
+r	điều	
+r	mục	
+r	đời	
+r	vua	
+r	chiến	
+r	hội	
+r	khóa	
+r	khoá	
+r	đệ	
+r	triều	
+r	quý	
+r	lần	
+r	vòng	
+r	thứ	
+r	louis	
+r	napoléon	
+r	napoleon	
+r	henry	
+r	george	
+r	charles	
+r	elizabeth	
+r	edward	
+r	william	
+r	james	
+r	richard	
+r	john	
+r	philip	
+r	philippe	
+r	frederick	
+r	ferdinand	
+r	peter	
+r	pierre	
+r	catherine	
+r	pius	
+r	benedict	
+r	leo	
+r	gregory	
+r	otto	
+c	H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm	

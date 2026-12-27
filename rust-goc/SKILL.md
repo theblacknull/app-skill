@@ -65,6 +65,8 @@ Theo thứ tự:
 3. **Language**: English, 中文, Русский, Tiếng Việt. Lần đầu theo ngôn ngữ máy, không thuộc bốn thứ tiếng thì English. Đổi là áp dụng ngay.
 4. **Gỡ cài đặt**: luôn ở cuối cùng, chữ đỏ, bấm thì hỏi lại một lần bằng bảng của app.
 
+**Dùng gì tải nấy.** Mô hình nặng hay phần phải tải thêm thì không kèm trong bộ cài. Mỗi thứ là một nút bật tắt, mặc định tắt, có ghi dung lượng. Bật thì tự tải và hiện phần trăm ngay trên dòng đó, xong là dùng được; mất mạng thì tải tiếp, đúng mã SHA-256 mới dùng. Tắt thì dừng và nhả RAM, tệp giữ lại để lần sau khỏi tải; gỡ app thì xoá hết.
+
 Mọi chữ trong app, kể cả báo lỗi và bộ cài, nằm trong một bảng `[&str; 4]` nên thiếu bản dịch là không build được. Kiểm chữ Nga (thường dài nhất) không tràn, chữ Trung không ra ô vuông.
 
 ## 5. Tách giao diện và xử lý
