@@ -109,7 +109,7 @@ Tìm nơi làm tốt nhất, đọc hiểu công thức, viết lại đúng ph�
 
 # Phần 2. Mã có sẵn trong `manh/src/ui/`
 
-Chạy được ngay, đã có một app mẫu. Thay kiểu dáng thì sửa `theme.rs` và `kit.rs`; app khác hẳn (trò chơi, bảng vẽ, nhân vật trên màn hình) thì chỉ giữ `src/os/`, `pen.rs`, `font.rs` và viết phần còn lại theo ý mình.
+Khung chạy được ngay, có sẵn một màn hình ví dụ. Thay kiểu dáng thì sửa `theme.rs` và `kit.rs`; app khác hẳn (trò chơi, bảng vẽ, nhân vật trên màn hình) thì chỉ giữ `src/os/`, `pen.rs`, `font.rs` và viết phần còn lại theo ý mình.
 
 ## Các lớp
 

@@ -180,6 +180,20 @@ Dưới 40 dòng, đủ năm phần: app làm gì (một câu, một ảnh), cá
 
 Tính năng nào app không cần thì xoá cả mã của nó. Gần xong thì xoá `#![allow(dead_code)]` và mọi thứ trình biên dịch báo thừa. App dòng lệnh thì bỏ `ui/`. Lỗi hay gặp với Windows, macOS, Linux, bộ cài, mô hình, AI, giọng nói: `tham-khao/kinh-nghiem.md`.
 
+## App mẫu: Galoa Bubble
+
+App thật làm theo cách này: quả cầu nổi, chat với AI, nói chuyện bằng giọng, không thư viện ngoài. Mã ở https://github.com/theblacknull/app-skill/tree/main/app-mau/galoa-bubble. Cần làm việc tương tự thì đọc đúng tệp đó trên GitHub, không tải cả kho:
+
+| Muốn làm | Xem trong `src/` |
+|---|---|
+| Nhân vật nổi trên màn hình | `orb.rs` |
+| Khung chat, cài đặt | `main.rs`, `settings.rs` |
+| Gọi AI qua CLI có sẵn trên máy | `api.rs` |
+| Nhận giọng, đọc thành tiếng, chạy mô hình | `ear.rs`, `voice.rs`, `say.rs`, `tts.rs` |
+| AI dùng công cụ | `../hermes/src/` |
+
+Bắt đầu app mới từ `manh/`, không chép từ app mẫu: nó làm trước nên còn vẽ bằng Direct2D, chỉ có tiếng Việt, chỉ chạy Windows và chưa tự cập nhật. Khác nhau ở đâu thì theo skill.
+
 ## Kiểm tra trước khi giao
 
 App nào cũng chạy đủ bộ test chung: tốc độ mở, tốc độ vẽ, RAM, rò bộ nhớ, CPU, không đơ, một bản, bấm loạn, dữ liệu hỏng, mất mạng, chữ lạ, màu, cỡ exe. Mã có sẵn trong `manh/`; mức tối đa, bài riêng theo loại app và lệnh chạy ở `tham-khao/kiem-tra.md`.
