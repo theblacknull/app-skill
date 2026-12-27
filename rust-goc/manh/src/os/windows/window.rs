@@ -99,7 +99,7 @@ unsafe extern "system" fn edit_proc(h: H, m: u32, w: usize, l: isize) -> isize {
 fn work_area(p: (i32, i32)) -> RECT { unsafe { let mut m: MONITOR = std::mem::zeroed(); m.cb = size_of::<MONITOR>() as u32; GetMonitorInfoW(MonitorFromPoint(POINT { x: p.0, y: p.1 }, 2), &mut m); m.work } }
 /// Đẩy đoạn dài `n` bắt đầu ở `at` vào trong [a, b]; không vừa thì giữ mép đầu, nên thanh trên luôn với tới được.
 fn fit(at: i32, n: i32, a: i32, b: i32) -> i32 { at.min(b - n).max(a) }
-/// Ảnh 32 bit có kênh trong suốt để Direct2D vẽ lên.
+/// Ảnh 32 bit có kênh trong suốt để giao diện vẽ lên.
 pub unsafe fn sheet(dc: H, w: i32, h: i32) -> (H, *mut u32) {
     let info = BITMAPINFO { cb: 40, w, h: -h, planes: 1, bits: 32, comp: 0, size: 0, x: 0, y: 0, used: 0, imp: 0, c: [0] };
     let mut bits = null_mut();

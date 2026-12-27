@@ -7,6 +7,14 @@ description: Quy tắc làm mọi app Windows, macOS, Linux hoàn toàn bằng R
 
 Áp dụng cho mọi app trên Windows, macOS và Linux, dùng chung một bộ mã. Tính năng thay đổi theo app, các quy tắc dưới đây thì không. Người dùng nói khác ở chỗ nào thì theo người dùng ở chỗ đó.
 
+## Một app chuẩn cho cả ba hệ
+
+`manh/` là app chuẩn, chạy được ngay trên Windows, macOS và Linux. Đây là thiết kế duy nhất: app mới hay app viết lại đều bắt đầu từ nó, giữ cấu trúc của nó, chỉ thay màn hình và phần xử lý.
+
+- Không làm app riêng cho một hệ. Người dùng chỉ cần Windows thì vẫn dùng khung này, để sau khỏi làm lại.
+- Gặp cách làm khác trong app cũ hay dự án khác thì theo `manh/`.
+- Tìm ra cách tốt hơn, dùng được cho mọi app, thì đề nghị người dùng sửa vào `manh/`, không để mỗi app một kiểu.
+
 ## Triết lý: tối giản theo nguyên lý gốc
 
 Bắt đầu từ việc người dùng cần làm, không bắt đầu từ app khác đang có gì.
@@ -50,7 +58,7 @@ Vẽ như Figma: Rust tự tính màu từng điểm ảnh, không ghép từ n�
 - Tinh gọn: chỉ nhãn ngắn. Không câu giải thích, không chữ phụ, không phần tử thừa, không viền lộ, không chồng lấn.
 - Mỗi loại (nút, công tắc, hàng, danh sách, thẻ) có một hàm vẽ dùng chung.
 - Nét ở mọi tỉ lệ màn hình. Cửa sổ không vượt mép trên. Nội dung dài thì cuộn được.
-- Có bản gốc hoặc ảnh mẫu thì làm giống nó.
+- Có bản gốc hoặc ảnh mẫu thì làm giống nó, bằng cách vẽ của `manh/`.
 
 ## 4. Cài đặt: app nào cũng có
 
@@ -172,7 +180,7 @@ Dưới 40 dòng, đủ năm phần: app làm gì (một câu, một ảnh), cá
 3. Thiết kế màn hình theo việc của app rồi thay màn hình ví dụ `home`, viết phần xử lý trong `engine`. Xong tính năng nào thử tính năng đó.
 4. Đóng gói, kiểm tra, giao file cài.
 
-**Viết lại app đã có**: đọc `tham-khao/viet-lai.md` trước, làm đúng thứ tự trong đó. Tóm tắt: ghi lại bản gốc → dựng khung → chuyển `os` → `engine` → `ui` → so với bản gốc → mới thay bản cũ.
+**Viết lại app đã có**: đọc `tham-khao/viet-lai.md` trước, làm đúng thứ tự trong đó. Tóm tắt: ghi lại bản gốc → chép `manh/` → bổ sung `os` cho cả ba hệ → `engine` → `ui` → so với bản gốc → mới thay bản cũ.
 
 | `manh/` | Việc |
 |---|---|
@@ -188,20 +196,18 @@ Dưới 40 dòng, đủ năm phần: app làm gì (một câu, một ảnh), cá
 
 Tính năng nào app không cần thì xoá cả mã của nó. Gần xong thì xoá `#![allow(dead_code)]` và mọi thứ trình biên dịch báo thừa. App dòng lệnh thì bỏ `ui/`. Lỗi hay gặp với Windows, macOS, Linux, bộ cài, mô hình, AI, giọng nói: `tham-khao/kinh-nghiem.md`.
 
-## App mẫu: Galoa Bubble
+## Mã xử lý có sẵn để tham khảo
 
-App thật theo đúng cấu trúc ở mục 5: quả cầu nổi, chat với AI, nói chuyện bằng giọng, không thư viện ngoài. Mã ở https://github.com/theblacknull/app-skill/tree/main/app-mau/galoa-bubble. Cần làm việc tương tự thì đọc đúng tệp đó trên GitHub, không tải cả kho:
+Galoa Bubble có vài phần xử lý khó đã viết xong bằng Rust. Cần đúng việc đó thì đọc tệp trong https://github.com/theblacknull/app-skill/tree/main/app-mau/galoa-bubble, không tải cả kho:
 
-| Muốn làm | Xem trong `src/` |
+| Việc | Tệp |
 |---|---|
-| Nhân vật nổi trên màn hình | `ui/orb.rs` |
-| Khung chat, cài đặt, bảng ảnh | `ui/app.rs`, `ui/app/` |
-| Gọi AI qua CLI có sẵn trên máy | `engine/api.rs` |
-| Nhận giọng, đọc thành tiếng, chạy mô hình | `engine/ear.rs`, `voice.rs`, `say.rs`, `tts.rs` |
-| Micro, loa, khử tiếng vọng | `os/windows/audio.rs`, `echo.rs` |
-| AI dùng công cụ, tách thành thư mục con | `../hermes/src/` |
+| Gọi AI qua CLI có sẵn trên máy | `src/engine/api.rs` |
+| Nhận giọng nói tiếng Việt | `src/engine/ear.rs`, `voice.rs` |
+| Đọc tiếng Việt thành tiếng | `src/engine/say.rs`, `phone.rs`, `tts.rs` |
+| AI dùng công cụ | `hermes/src/` |
 
-App mới vẫn bắt đầu từ `manh/`. App mẫu được viết lại từ bản cũ và phải giữ y nguyên giao diện, nên còn khác skill: vẽ bằng Direct2D (nằm gọn trong `os/windows/paint.rs`), chỉ có tiếng Việt, mới có phần Windows, chưa tự cập nhật. Khác nhau ở đâu thì theo skill.
+Chỉ lấy phần xử lý. Giao diện, cửa sổ, cài đặt, đóng gói thì theo `manh/`: app đó chưa chuyển sang khung ba hệ.
 
 ## Kiểm tra trước khi giao
 
@@ -218,7 +224,7 @@ App nào cũng chạy đủ bộ test chung: tốc độ mở, tốc độ vẽ,
 - [ ] Có bảng số đo: thời gian mở, vẽ, RAM, CPU, cỡ exe
 - [ ] Cài mới, cài đè khi đang chạy, tìm trong ô tìm kiếm, tự mở sau khi cài, gỡ từ trong app
 - [ ] Sau khi cài đè chỉ còn đúng một tiến trình và một lối tắt mỗi nơi
-- [ ] Giao cho macOS hay Linux: GitHub đạt cả ba hệ, và đã mở lên xem trên máy thật của hệ đó
+- [ ] GitHub build, test, cài và gỡ đạt cả ba hệ; hệ nào chưa mở xem trên máy thật thì nói rõ
 - [ ] Cập nhật thật từ bản cũ lên bản mới qua GitHub (khi đã có kho)
 - [ ] Đã tăng phiên bản, đã dọn `target/` và tệp thừa, mỗi hệ chỉ giao một file
 

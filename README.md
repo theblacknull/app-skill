@@ -2,13 +2,13 @@
 
 Skill cho Claude Code: làm app Windows, macOS, Linux hoàn toàn bằng Rust từ một bộ mã, không thư viện ngoài, tối giản theo nguyên lý gốc.
 
-App làm theo skill có:
+Skill có sẵn một app chuẩn chạy cả ba hệ (`rust-goc/manh/`). Mọi app mới hay viết lại đều bắt đầu từ đó và có:
 - Giao diện tự vẽ bằng Rust trên CPU, Dark và Light, 4 ngôn ngữ Anh, Trung, Nga, Việt
 - Viết trên Windows, macOS và Linux dùng lại nguyên mã giao diện và xử lý
 - Mỗi hệ một file mở là cài, tự đè bản cũ, tự cập nhật qua GitHub, gỡ sạch
 - Bộ test chung: tốc độ, RAM, CPU, rò bộ nhớ, dữ liệu hỏng
 
-## App mẫu: Galoa Bubble
+## Ví dụ: Galoa Bubble
 
 Quả cầu nổi trên màn hình, bấm để chat với AI, nói chuyện trực tiếp bằng tiếng Việt. Khoảng 10.000 dòng Rust, **không dùng thư viện ngoài nào**, kể cả phần chạy mô hình nhận giọng và đọc.
 
@@ -45,7 +45,7 @@ Quả cầu nổi trên màn hình, bấm để chat với AI, nói chuyện tr�
 
 Tải [GaloaBubble-Setup.exe](app-mau/galoa-bubble/GaloaBubble-Setup.exe), mở lên là cài. File chưa ký số nên Windows có thể hiện cảnh báo SmartScreen. Hai mô hình giọng nói tự tải khi bật lần đầu. Mã nguồn: [app-mau/galoa-bubble](app-mau/galoa-bubble), nguồn mô hình và dữ liệu: [GHI-CONG.md](app-mau/galoa-bubble/GHI-CONG.md).
 
-Mã theo đúng cấu trúc của skill: `src/ui` giao diện, `src/engine` xử lý, `src/os` phần riêng của hệ điều hành. Còn khác quy tắc ở vài chỗ: vẽ bằng Direct2D của Windows, chỉ có tiếng Việt, mới chạy Windows, chưa tự cập nhật. Khung mẫu trong `rust-goc/manh/` đã theo đủ quy tắc mới: tự vẽ trên CPU, exe 0,6 MB, RAM riêng 4 MB, mở trong khoảng 95 ms.
+App này chưa chuyển sang app chuẩn: mới chạy Windows, vẽ bằng Direct2D, chỉ có tiếng Việt, chưa tự cập nhật. App chuẩn tự vẽ trên CPU, exe 0,6 MB, RAM riêng 4 MB, mở trong khoảng 95 ms.
 
 ## Cài
 
